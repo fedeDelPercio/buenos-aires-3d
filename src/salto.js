@@ -18,8 +18,11 @@ export function ground(p) {
 
 // Match the roof, sloped windows, hood and trunk of the body in autos.js.
 // Coordinates are longitudinal metres in the vehicle's own frame.
-export function surface(o, z) {
-  if (o.bus || o.special === 'same') return Infinity
+export function surface(o, z, x = 0) {
+  // A street-level jump peaks at 2.05 m. The 3.22 m bus roof is reachable
+  // from a car, including the taller A/C housing behind the middle door.
+  if (o.bus) return z > -3.61 && z < -0.03 && Math.abs(x) < 0.865 ? 3.384 : 3.221
+  if (o.special === 'same') return Infinity
   const type = modelOf(o.id)
   const spec = profile(o.id)
   const hatch = type === 1, focus = type === 2

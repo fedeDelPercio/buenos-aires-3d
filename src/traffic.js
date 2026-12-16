@@ -22,8 +22,10 @@ import {
   rect,
 } from './engine.js'
 import { visitors } from './places.js'
-import { map } from './city.js'
+import { map, segments, sueloLibre } from './city.js'
 import { emptyCar, extendStreet, vidaExtra } from './vidaExtra.js'
+import { vidaLanus } from './lanusVida.js'
+import { destruido, siniestros } from './desgaste.js'
 const tire = 0x191a1d,
   glass = 0x101b25,
   metal = 0xaaaeb2
@@ -287,6 +289,7 @@ function route(p, lane, n, east = false, bus = false, slots = n) {
       speed: 7,
       south: p[0][1] < 0,
       bus,
+      trafficDebt: 0,
       x,
       z,
       a,
@@ -295,7 +298,13 @@ function route(p, lane, n, east = false, bus = false, slots = n) {
     cars.push(o)
     vehicles.push(o)
   }
-  routes.push({ cars, len, at, stops, east, max: bus ? 10 : 10 + random() * 4 })
+  const pad = Math.abs(lane) + 34
+  const xs = p.map(q => q[0]), zs = p.map(q => q[1])
+  routes.push({
+    cars, len, at, stops, east, max: bus ? 10 : 10 + random() * 4,
+    minX: Math.min(...xs) - pad, maxX: Math.max(...xs) + pad,
+    minZ: Math.min(...zs) - pad, maxZ: Math.max(...zs) + pad,
+  })
 }
 // Traffic IDs and starting positions must not depend on the graphics profile.
 export const streetRandom = (seed) => () =>
@@ -598,6 +607,8 @@ export function populateTraffic() {
   }
   const outer = vidaExtra(streetRandom(9286))
   walkers.push(...outer.feet)
+  const lanus = vidaLanus(segments, sueloLibre, streetRandom(7815))
+  if (lanus) walkers.push(...lanus.feet)
   walkers.forEach((o, i) => {
     // Street encounters own slots 500–549 in calle.js.
     if (!o.chef) o.civilId = i < 499 ? i + 1 : i + 51
@@ -627,6 +638,23 @@ export function populateTraffic() {
   // Stable across clients, even after boarding removes a car from its route.
   for (const o of vehicles) if (o.netId == null) o.netId = fleetSlot++
   vehicles.push(...outer.parked)
+  if (!lanus) return
+  // Append after Capital so its crossings and network slots stay unchanged.
+  for (const points of lanus.lanes) {
+    route(points, 0, 8)
+    const lane = routes.at(-1)
+    lane.blocks = []
+    lane.max = 9.8
+  }
+  for (const {x, z, angle, id, bus} of lanus.parked) {
+    const o = emptyCar(x, z, angle, id, id % 5, fleetSlot++)
+    o.curb = [x, z, angle]
+    if (bus) {
+      Object.assign(o, { bus:true, occupied:true, line:buses[id - 15][0], south:false })
+      loadPassengers(o, index++)
+    }
+    vehicles.push(o)
+  }
 }
 
 const returning = new Set()
@@ -742,11 +770,20 @@ function boxLimit(r, o, next, green, gap) {
 
 export const crossingPeople = new Set()
 const bins = new Map()
+const activeBins = []
+let binCount = 0
 const bin = (x, z) => Math.floor(x / 15) * 500 + Math.floor(z / 15)
 function put(o) {
-  let key = bin(o.x, o.z)
-  if (!bins.has(key)) bins.set(key, [])
-  bins.get(key).push(o)
+  const key = bin(o.x, o.z)
+  let cell = bins.get(key)
+  if (cell) cell.push(o)
+  else {
+    cell = activeBins[binCount] || (activeBins[binCount] = [])
+    binCount++
+    cell[0] = o
+    cell.length = 1
+    bins.set(key, cell)
+  }
 }
 function clearRoute(next, o, player) {
   const base = bin(next.x, next.z)
@@ -792,6 +829,7 @@ function planDiversions(parked, player, dt) {
     r.bends = []
     const bus = r.cars[0]?.bus
     for (const b of obstacles) {
+      if (b.x < r.minX || b.x > r.maxX || b.z < r.minZ || b.z > r.maxZ) continue
       let lo = 0,
         hi = r.len,
         axis = r.east ? 0 : 1,
@@ -836,7 +874,51 @@ function diverted(r, t) {
   return [shift, angle]
 }
 
+// Keep the same object in vehicles and in the shared fleet snapshot. Removing
+// it only from its moving queue lets its neighbours steer around the wreck.
+const disabledFleet = new WeakMap()
+const routeObstacles = []
+const occupiedRoofs = new Set()
+function disableTraffic(o) {
+  o.speed = o.open = o.trafficDebt = 0
+  if (o.parked || claimed(o)) return
+  const lane = routes.find(r => r.cars.includes(o))
+  if (!lane) return
+  lane.cars.splice(lane.cars.indexOf(o), 1)
+  disabledFleet.set(o, {lane, x:o.x, z:o.z, occupied:o.occupied})
+  o.parked = true
+  o.occupied = false
+}
+function restoreTraffic(o) {
+  const old = disabledFleet.get(o)
+  if (!old || claimed(o)) return
+  disabledFleet.delete(o)
+  // A player may have moved the disabled vehicle off its original route.
+  // Leave that one parked rather than snapping it back into moving traffic.
+  if (o.x !== old.x || o.z !== old.z || o.shift ||
+      vehicles.some(other => other !== o && overlap(o, other) > -.15)) return
+  o.parked = false
+  o.occupied = old.occupied
+  old.lane.cars.push(o)
+  old.lane.cars.sort((a,b) => a.t - b.t)
+}
+
+let trafficTick = 0
 export function moveTraffic(dt, cycle, player) {
+  // Keep all seats and peers at full precision, even if they are on the
+  // other map. Stagger background updates instead of freezing a whole area.
+  const peers = player.mapFriends || player.friends
+  occupiedRoofs.clear()
+  if (peers) for (const q of peers) if(q.roofId>=0) occupiedRoofs.add(q.roofId)
+  function observed(o, reach) {
+    if (Math.abs(o.x - player.x) < reach && Math.abs(o.z - player.z) < reach) return true
+    if (peers) for (let i = 0; i < peers.length; i++) {
+      const p = peers[i]
+      if (Math.abs(o.x - p.x) < reach && Math.abs(o.z - p.z) < reach) return true
+    }
+    return false
+  }
+  const tick = ++trafficTick, elapsed = dt
   // A mission can end before parkCurrent or the last passenger has left.
   for (const car of returning) {
     if (claimed(car)) continue
@@ -844,15 +926,30 @@ export function moveTraffic(dt, cycle, player) {
     if (i >= 0) vehicles.splice(i, 1)
     returning.delete(car)
   }
-  const ambulance=vehicles.find(v=>v.special==='same')
+  let ambulance
+  const parked = []
   const temporary=[]
   for(const w of walkers)if(w.alarmed&&!w.absent&&!crossingPeople.has(w)){
     crossingPeople.add(w)
     temporary.push(w)
   }
-  for (const cell of bins.values()) cell.length = 0
+  bins.clear()
+  binCount = 0
+  const damage = siniestros() > 0
   for (const o of vehicles) {
     put(o)
+    if (o.destruido || (damage && destruido(o))) {
+      disableTraffic(o)
+      if (!o.driven) parked.push(o)
+      continue
+    }
+    if (o.parked) restoreTraffic(o)
+    if (o.special === 'same') ambulance = o
+    // An untouched kerb space is already clear of its lane. Keep the car
+    // in the collision grid but out of the citywide diversion search.
+    if (o.parked && !o.driven &&
+        (!o.curb || o.busy || o.x !== o.curb[0] || o.z !== o.curb[1] || o.a !== o.curb[2]))
+      parked.push(o)
     if (o.bus) {
       const rider = player.transit
       const open =
@@ -864,26 +961,29 @@ export function moveTraffic(dt, cycle, player) {
       o.open = clamp((o.open || 0) + dt * (open ? 2.3 : -3.5))
     }
   }
-  // An untouched curb space is already clear of the lane. Keep those cars
-  // in the spatial collision grid but out of the citywide diversion search.
-  const parked = vehicles.filter(
-    (o) =>
-      o.parked &&
-      !o.driven &&
-      (!o.curb || o.busy || o.x !== o.curb[0] || o.z !== o.curb[1] || o.a !== o.curb[2]),
-  )
   planDiversions(parked, player, dt)
   for (let r of routes) {
     let { cars, len, at, stops, east, max } = r
+    routeObstacles.length = 0
+    for (const b of parked) {
+      if (b.x >= r.minX && b.x <= r.maxX && b.z >= r.minZ && b.z <= r.maxZ) routeObstacles.push(b)
+    }
     const green = (cycle + (east ? 12 : 0)) % 24 < 9.6
     for (let j = 0; j < cars.length; j++) {
-      let o = cars[j],
-        next = cars[(j + 1) % cars.length],
-        gap = cars.length === 1 ? len : ((next.t - o.t + len) % len) - (o.bus ? 14.5 : 6.55)
-      if (player.roof === o) {
+      const o = cars[j]
+      if (player.roof === o || (occupiedRoofs.size && occupiedRoofs.has(o.netId)) || o.destruido || (damage && destruido(o))) {
         o.speed = 0
+        o.trafficDebt = 0
         continue
       }
+      const dt = elapsed + (o.trafficDebt || 0)
+      if (((tick + o.netId) & 3) && dt < .077 && !o.special && !o.bus && !observed(o, 240)) {
+        o.trafficDebt = dt
+        continue
+      }
+      o.trafficDebt = 0
+      const next = cars[(j + 1) % cars.length]
+      let gap = cars.length === 1 ? len : ((next.t - o.t + len) % len) - (o.bus ? 14.5 : 6.55)
       gap = boxLimit(r, o, next, green || o.priority, gap)
       if (o.special === 'same' || next.special === 'same')
         gap = Math.min(gap, ((next.t - o.t + len) % len) - lengthOf(o) - lengthOf(next) - 1.23)
@@ -896,8 +996,8 @@ export function moveTraffic(dt, cycle, player) {
       if (o.bus) gap = serviceGap(o, r, dt, gap, player.transit?.o === o ? player.transit : null)
       const bends = r.bends?.length > 0
       function avoid(b, foot) {
-        if (bends && !foot && r.bends.some((d) => d.b === b || (b === player && player.car === d.b))) return
         if (Math.abs(b.x - o.x) > 31 || Math.abs(b.z - o.z) > 31) return
+        if (bends && !foot && r.bends.some((d) => d.b === b || (b === player && player.car === d.b))) return
         const [u, z] = local(o, b.x, b.z),
           side = Math.abs(u),
           L = lengthOf(o)
@@ -914,7 +1014,7 @@ export function moveTraffic(dt, cycle, player) {
         }
       }
       if (!player.transit && !player.ride && !player.change) avoid(player, !player.drive)
-      for (const b of parked) avoid(b, false)
+      for (const b of routeObstacles) avoid(b, false)
       let yieldBy=0
       if(ambulance && o!==ambulance && Math.abs(ambulance.x-o.x)<45 && Math.abs(ambulance.z-o.z)<45){
         const [offset,ahead]=local(ambulance,o.x,o.z)
@@ -969,7 +1069,7 @@ export function moveTraffic(dt, cycle, player) {
     }
   }
   for(const w of temporary)crossingPeople.delete(w)
-  walkersStep(dt, bins, bin, player)
+  walkersStep(dt, bins, bin, player, observed, tick)
 }
 function pose(o, m, dist) {
   const n = m.count
@@ -1001,6 +1101,9 @@ function pose(o, m, dist) {
   }
 }
 const paintColor = new T.Color()
+const cameraHeading = new T.Vector3()
+const noRider = () => {}
+const visibleWrecks = []
 function painted(m, o) {
   if (o.id < 27 || o.bus || m.count >= m.instanceMatrix.count) return
   const color = paint(o.id, o.finish)
@@ -1019,7 +1122,7 @@ function roll(m, x, y, z, a, s, spin, size = 1) {
 export function drawTraffic(player, first) {
   for (let m of pools) m.count = 0
   const pos = camera.position
-  const heading = camera.getWorldDirection(new T.Vector3())
+  const heading = camera.getWorldDirection(cameraHeading)
   const fov = Math.cos(Math.atan(Math.tan((camera.fov * PI) / 360) * camera.aspect) + 0.17)
   const driver = first && player.bus
   const throughWindshield = (o,d,r) =>
@@ -1037,36 +1140,51 @@ export function drawTraffic(player, first) {
   }
   const person = (o) => {
     if (o.absent||o.invisible) return
-    const dist = Math.hypot(o.x - pos.x, o.z - pos.z)
-    if (dist >= 95) return
+    const dx = o.x - pos.x, dz = o.z - pos.z, d2 = dx * dx + dz * dz
+    if (d2 >= 95 * 95) return
+    const dist = Math.sqrt(d2)
     const direct = throughWindshield(o, dist, o.seat ? 1.12 : 2)
     if (!direct && (o.inCabin || !inView(o,dist,2))) return
     pose(o, (dist < 16 && direct ? human : farHuman)[o.id], dist)
   }
   const shared = player.shared?.car
   const inside = player.transit?.o || (player.bus && first ? player.car : shared?.bus ? shared : null)
+  visibleWrecks.length = 0
   cabin.wheel(inside)
   cabin.gauges(inside, u.rain.value, u.time.value)
   for (let o of vehicles) {
     if (o === inside) {
-      cabin.draw(o, true, person, 0, player)
+      const wreck = o.destruido || destruido(o)
+      if (wreck) visibleWrecks.push(o)
+      cabin.draw(o, true, wreck ? noRider : person, 0, player)
       continue
     }
     if (o === shared) {
+      if (o.destruido || destruido(o)) {
+        visibleWrecks.push(o)
+        continue
+      }
       // The interior view replaces the exterior shell, but keep the driver's body.
       const [x,z] = mount(o,.38,.09)
       person({ x,z,id:o.driver,a:o.a,seat:1,platform:eyeOffset(o.id),scale:.98,
         left:[.073,1.295,.332],right:[-.212,1.295,.332] })
       continue
     }
-    if (o.driven && first) continue
-    const dist = Math.hypot(o.x - pos.x, o.z - pos.z)
-    if (dist > 211 || !inView(o, dist, o.bus ? 9 : 4)) continue
+    if (o.driven && first) {
+      if (o.destruido || destruido(o)) visibleWrecks.push(o)
+      continue
+    }
+    const dx = o.x - pos.x, dz = o.z - pos.z, d2 = dx * dx + dz * dz
+    if (d2 > 211 * 211) continue
+    const dist = Math.sqrt(d2)
+    if (!inView(o, dist, o.bus ? 9 : 4)) continue
+    const wreck = o.destruido || destruido(o)
+    if (wreck) visibleWrecks.push(o)
     const mirrorOnly = (first || shared) && !throughWindshield(o,dist,o.bus ? 9 : 4)
     const draw = (m) => emit(m, o.x, 0.048, o.z, o.a)
     if (o.special) {
       const van = o.special === 'same'
-      if (dist < 30) {
+      if (!wreck && dist < 30) {
         const [x,z] = mount(o, van ? .457 : .351, van ? 1.071 : .037)
         person({ x,z, id: van ? 14 : 6, a:o.a, seat:1, platform:van ? .608 : -.027, scale:van ? 1.012 : .923 })
       }
@@ -1076,7 +1194,7 @@ export function drawTraffic(player, first) {
     painted(fleet[o.id], o)
     draw(fleet[o.id])
     if (o.bus) {
-      if (dist < 40 && !mirrorOnly) cabin.draw(o, false, person, dist, player)
+      if (dist < 40 && !mirrorOnly) cabin.draw(o, false, wreck ? noRider : person, dist, player)
       else draw(obscured)
       draw(busGlass)
       draw(busFront[o.id - 15])
@@ -1116,7 +1234,7 @@ export function drawTraffic(player, first) {
         }
       }
       // During a door animation the exchange owns both visible bodies.
-      if (!o.busy && (o.driven || (dist < 21 && !o.noDriver && o.occupied !== false))) {
+      if (!wreck && !o.busy && (o.driven || (dist < 21 && !o.noDriver && o.occupied !== false))) {
         let [x, z] = mount(o, 0.38, 0.09)
         person({
           x,
@@ -1141,9 +1259,15 @@ export function drawTraffic(player, first) {
     )
   }
   for (let o of walkers) person(o)
-  if (player.guests) for (const o of player.guests) person(o)
+  // Shared seats and taxi customers are drawn separately from the vehicle.
+  function guest(o) {
+    if (o.seat && visibleWrecks.some(v =>
+      Math.abs(v.x - o.x) < 7 && Math.abs(v.z - o.z) < 7 && bodyGap(v, o.x, o.z) < .05)) return
+    person(o)
+  }
+  if (player.guests) for (const o of player.guests) guest(o)
   // A taxi customer is not a street obstacle while entering or seated.
-  if (player.taxiRider) person(player.taxiRider)
+  if (player.taxiRider) guest(player.taxiRider)
   if (player.change) {
     const {driver,avatar,exit,duration,t}=player.change
     if(driver)person(driver)

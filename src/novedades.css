@@ -92,6 +92,14 @@
   grid-column: 1 / -1;
   flex-wrap: wrap;
 }
+#filtros #z-travel {
+  color: #b5e5da;
+  border: 1px solid #b5e5da47;
+  background: #2352474d;
+}
+#filtros #z-travel:hover {
+  background: #275b50;
+}
 #filtros button,
 .extra button,
 #amigos button {

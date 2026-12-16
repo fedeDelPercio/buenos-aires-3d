@@ -5,6 +5,7 @@ import { collide } from './city.js'
 import { thump } from './audio.js'
 import { escapeIntent, caidaCivil } from './reaccion.js'
 import { surface, integrate, land } from './salto.js'
+import { choque, destruido } from './desgaste.js'
 export const vehicles = [],
   walkers = [],
   routes = []
@@ -68,8 +69,8 @@ export function onFoot(x, z, oldX, oldZ, player, dt = 0) {
     let [a, b] = local(o, x, z),
       w = width(o) + 0.324,
       L = lengthOf(o) + 0.324
-    if (elevated) {
-      const height = surface(o, b)
+    if (elevated && !destruido(o)) {
+      const height = surface(o, b, a)
       const reach = Math.max(player.jump, next) + (player.airborne ? 0 : 0.22)
       if (height <= reach || player.roof === o) {
         if (gap <= 0.11 && height > floor) {
@@ -349,14 +350,26 @@ function impact(o, b, speed) {
   thump(0.11)
 }
 const neighbourhood = new Map()
-export function walkersStep(dt, bins, bin, player) {
+export function walkersStep(dt, bins, bin, player, observed, tick) {
   const key = (x, z) => Math.floor(x / 2.5) * 2048 + Math.floor(z / 2.5)
-  for (const a of neighbourhood.values()) a.length = 0
+  const elapsed = dt
+  // Reuse a compact pool. Keeping every street cell ever visited made the
+  // per-step cost grow with time, even with a constant number of pedestrians.
+  const used = walkersStep.cells || (walkersStep.cells = [])
+  neighbourhood.clear()
+  let count = 0
   for (const o of walkers) {
     if(o.absent)continue
-    let id = key(o.x, o.z)
-    if (!neighbourhood.has(id)) neighbourhood.set(id, [])
-    neighbourhood.get(id).push(o)
+    const id = key(o.x, o.z)
+    let cell = neighbourhood.get(id)
+    if (cell) cell.push(o)
+    else {
+      cell = used[count] || (used[count] = [])
+      count++
+      cell[0] = o
+      cell.length = 1
+      neighbourhood.set(id, cell)
+    }
   }
   const onFoot = player && !player.transit && !player.drive && !player.ride && !player.change
 
@@ -371,6 +384,18 @@ export function walkersStep(dt, bins, bin, player) {
   }
   for (let i = walkers.length - 1; i >= 0; i--) {
     let o = walkers[i]
+    // Only routine footpaths use a lower cadence outside all viewers' range.
+    // Falls, fleeing, encounters and network corrections are immediate.
+    let dt = elapsed
+    if (observed && o.p && o.ready && !o.down && !o.grab && !o.staged && !o.flee &&
+        !o.alarmed && o.fallTime == null && !o.recover && o.depart == null) {
+      dt += o.footDebt || 0
+      if (((tick + (o.civilId || i)) % 6) && dt < .115 && !observed(o, 132)) {
+        o.footDebt = dt
+        continue
+      }
+    }
+    if (o.footDebt) o.footDebt = 0
     if (o.down) {
       if (caidaCivil(o,dt,player,nearCar)==='remove') walkers.splice(i,1)
       continue
@@ -602,17 +627,22 @@ function displace(o, moved) {
   o.t = clamp(o.t + along, 0, lane.len - 0.001)
   o.speed = Math.min(o.speed, 1.5)
 }
+function stopAtObstacle(p, v) {
+  if (Math.abs(v) >= 5) choque(p.car, Math.abs(v))
+  p.pushing = false
+  return (p.car.speed = p.speed = 0)
+}
 export function advanceCar(p, v, a, dt) {
   const b = { bus: !!p.bus, id: p.id, a, x: p.x + Math.sin(a) * v * dt, z: p.z + Math.cos(a) * v * dt }
   const depth = wallDepth(b)
-  if (depth > 0.002 && depth >= wallDepth(p) - 0.0001) return (p.car.speed = p.speed = 0)
+  if (depth > 0.002 && depth >= wallDepth(p) - 0.0001) return stopAtObstacle(p, v)
   let moves
   for (const o of vehicles) {
     if (o.driven || Math.abs(o.x - b.x) > 13 || Math.abs(o.z - b.z) > 13) continue
     const d = overlap(b, o)
     if (d <= 0 || d < overlap(p, o) - 0.00001) continue
     moves = clearQueue(p, b, true) || clearQueue(p, b, false)
-    if (!moves) return (p.car.speed = p.speed = 0)
+    if (!moves) return stopAtObstacle(p, v)
     break
   }
   for (const w of walkers) {
@@ -636,6 +666,7 @@ export function advanceCar(p, v, a, dt) {
   if (moves?.size) {
     for (const [o, moved] of moves) displace(o, moved)
     if (!p.pushing && Math.abs(v) > 2.5) {
+      if (Math.abs(v) >= 5) choque(p.car, Math.abs(v))
       thump(0.085)
       p.impact = 1
     }

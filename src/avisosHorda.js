@@ -1,3 +1,4 @@
+import { alturaLanus } from './lanusPlano.js'
 import { T, scene, camera } from './engine.js'
 import './avisosHorda.css'
 
@@ -58,8 +59,8 @@ export function avisosDeHorda() {
     const groups = []
     for (const {x,z} of points) {
       if (Math.hypot(x-player.x,z-player.z) > 95) continue
-      mesh.setMatrixAt(mesh.count++, matrix.makeTranslation(x, .14, z))
-      pos.set(x, 2.05, z).project(camera)
+      mesh.setMatrixAt(mesh.count++, matrix.makeTranslation(x, alturaLanus(x,z)+.14, z))
+      pos.set(x, alturaLanus(x,z)+2.05, z).project(camera)
       if (pos.z >= 1 || pos.z < -1 || Math.abs(pos.x) > .91 || Math.abs(pos.y) > .86) continue
       const left = (1+pos.x)*innerWidth*.5, top = (1-pos.y)*innerHeight*.5
       const group = groups.find(g=>Math.abs(g.left-left)<113 && Math.abs(g.top-top)<55)

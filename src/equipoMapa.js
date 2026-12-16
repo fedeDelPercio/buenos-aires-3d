@@ -1,4 +1,5 @@
 import { LIM_X, LIM_Z } from './extension.js'
+import { baseLanus, enLanus } from './lanusPlano.js'
 
 // The 3D interiors live outside the playable streets. Project each visitor
 // onto their actual entrance before calculating zoom, distance or direction.
@@ -32,6 +33,7 @@ export function position(q, space, train) {
 
 export function equipoEnMapa(p) {
   const me = position(p, session?.space, session?.train)
+  const south = enLanus(me.z)
   const members = []
   const rides = p.shared?.uid || (p.drive && session?.uid)
   const peers = p.mapFriends || p.friends || []
@@ -39,7 +41,10 @@ export function equipoEnMapa(p) {
     if (q.uid && q.uid === session?.uid) continue
     const driver = q.rideId && peers.find((o) => o.uid === q.rideId)
     const point = position(driver || q, q.space, q.train)
-    if (!(Math.abs(point.x) <= LIM_X + 40 && Math.abs(point.z) <= LIM_Z + 40)) continue
+    if (south !== enLanus(point.z)) continue
+    if (south) {
+      if (!(Math.abs(point.x) <= 275 && Math.abs(point.z - baseLanus) <= 270)) continue
+    } else if (!(Math.abs(point.x) <= LIM_X + 40 && Math.abs(point.z) <= LIM_Z + 40)) continue
     const together = rides && (q.rideId === rides || q.uid === rides)
     const x = together ? me.x : point.x,
       z = together ? me.z : point.z

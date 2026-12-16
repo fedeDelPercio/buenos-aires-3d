@@ -17,7 +17,8 @@ const hazard =
     .join('') +
   '<circle cx="16" cy="16" r="7.7" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>'
 const live = (s) => s.stage === 'count' || s.stage === 'fight'
-function poster(c) {
+const mapName = (id) => (id === 'lanus' ? 'Estación Lanús' : 'Capital Federal')
+function poster(c, station) {
   const ctx = c.getContext('2d')
   c.width = 1520
   c.height = 400
@@ -63,28 +64,90 @@ function poster(c) {
     ctx.fillStyle = col
     ctx.fill()
   }
-  path(
-    [
-      [540, 177],
-      [548, 32],
-      [554, 16],
-      [560, 32],
-      [568, 177],
-    ],
-    '#291a1e',
-  )
-  path(
-    [
-      [554, 16],
-      [560, 32],
-      [568, 177],
-      [559, 177],
-      [555, 32],
-    ],
-    '#813428',
-  )
-  ctx.fillStyle = '#ffb770'
-  ctx.fillRect(551, 35, 2.2, 4)
+  if (station) {
+    // The same sunset with a platform roof, catenary and an arriving train.
+    ctx.fillStyle = '#25151b'
+    for (const x of [455, 648, 721]) {
+      ctx.fillRect(x, 40, 4, 113)
+      ctx.fillRect(x - 14, 45, 31, 4)
+    }
+    ctx.strokeStyle = '#36191a'
+    ctx.lineWidth = 1.7
+    for (const y of [39, 46]) {
+      ctx.beginPath()
+      ctx.moveTo(330, y - 8)
+      ctx.lineTo(456, y + 7)
+      ctx.quadraticCurveTo(548, y + 28, 650, y + 7)
+      ctx.quadraticCurveTo(696, y + 14, 722, y + 7)
+      ctx.lineTo(760, y - 4)
+      ctx.stroke()
+    }
+    path(
+      [
+        [360, 82],
+        [512, 99],
+        [510, 105],
+        [363, 96],
+      ],
+      '#231318',
+    )
+    path(
+      [
+        [630, 90],
+        [760, 58],
+        [760, 76],
+        [623, 101],
+      ],
+      '#241318',
+    )
+    ctx.fillStyle = '#1d1218'
+    for (const x of [398, 466, 665, 737]) ctx.fillRect(x, 90, 6, 74)
+    path(
+      [
+        [474, 142],
+        [475, 112],
+        [540, 79],
+        [592, 79],
+        [605, 89],
+        [608, 149],
+        [474, 149],
+      ],
+      '#150f16',
+    )
+    ctx.fillStyle = '#e56839'
+    for (let i = 0; i < 5; i++) ctx.fillRect(482 + i * 10, 117 - i * 4, 6, 10 + i)
+    ctx.fillRect(548, 96, 20, 16)
+    ctx.fillRect(573, 96, 20, 16)
+    ctx.fillStyle = '#fff1ad'
+    for (const x of [547, 594]) {
+      ctx.beginPath()
+      ctx.arc(x, 122, 3.3, 0, Math.PI * 2)
+      ctx.fill()
+    }
+  } else {
+    path(
+      [
+        [540, 177],
+        [548, 32],
+        [554, 16],
+        [560, 32],
+        [568, 177],
+      ],
+      '#291a1e',
+    )
+    path(
+      [
+        [554, 16],
+        [560, 32],
+        [568, 177],
+        [559, 177],
+        [555, 32],
+      ],
+      '#813428',
+    )
+    ctx.fillStyle = '#ffb770'
+    ctx.fillRect(551, 35, 2.2, 4)
+  }
   for (let i = 0; i < 44; i++) {
     const x = 285 + r() * 500,
       y = 142 + r() * 55,
@@ -187,6 +250,8 @@ export function panelZ({
   invite,
   state,
   open,
+  unlocked = () => false,
+  nextMap,
   nombre = (uid) => (uid === state.uid || uid === 'solo' ? 'Vos' : 'Compañero'),
 }) {
   $('menu')
@@ -196,17 +261,22 @@ export function panelZ({
       `
  <div id="brote" hidden>
   <div class="z-cover"><canvas aria-hidden="true"></canvas>
-    <div><small>SUPERVIVENCIA EN MUNDO ABIERTO</small><strong>Buenos Aires<br>infectada</strong></div></div>
+    <div><small>SUPERVIVENCIA EN MUNDO ABIERTO</small><strong><span id="z-place">Buenos Aires</span><br>infectada</strong></div></div>
   <div class="z-body">
    <div id="z-lobby" hidden>
     <div class="z-row"><b id="z-sessions-label">Partidas en esta sala</b><button type="button" id="z-create">＋ Crear otra</button></div>
     <div id="z-sessions" role="group" aria-labelledby="z-sessions-label"></div>
    </div>
    <div id="z-settings">
+   <div id="z-map" role="group" aria-label="Mapa">
+    <button type="button" data-zmap="capital"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M2 28h28M13 28l1-21 2-4 2 4 1 21M3 23v-8h6v8m13 0V12h6v11M14 8h4"/></svg><span><b>Capital Federal</b><small>Campaña · Etapa 1</small></span></button>
+    <button type="button" data-zmap="lanus"><svg viewBox="0 0 32 32" aria-hidden="true"><rect x="6" y="4" width="20" height="20" rx="5"/><path d="M6 15h20M16 9v6M6 9h20M12 24l-6 6m14-6 6 6M9 28h14"/><circle cx="11" cy="19.5" r="1"/><circle cx="21" cy="19.5" r="1"/></svg><span><b>Estación Lanús</b><small id="z-route">Partida libre</small></span></button>
+   </div>
+   <p id="z-map-note"></p>
    <div class="z-row"><b>Dificultad</b><span id="z-info"></span></div>
    <div class="z-picker">${niveles.map(({ name }, i) => '<button type="button" data-level="' + (i + 1) + '"><span>' + [1, 2, 3, 4, 5].map((n) => '<i style="height:' + (4 + n * 3) + 'px;opacity:' + (n <= i + 1 ? '1' : '.18') + '"></i>').join('') + '</span>' + name + '</button>').join('')}</div>
    <p id="z-desc"></p>
-   <div class="z-rules"><b>Sobreviví a cinco hordas.</b> Los trapitos de naranja son superzombis. Subite a un auto con <b>E</b> y escapá antes de que te rodeen. En <b>M → Comer</b> buscá Güerrín o un café. Pedí con <b>E</b> y hacé clic para recuperar una vida. Si cae un compañero, acercate y tocá <b>E</b> para reanimarlo.</div>
+   <div class="z-rules"><b>Sobreviví a cinco hordas.</b> Los trapitos de naranja son superzombis. Usá <b>E</b> para subir a un auto o reanimar a un compañero. <span id="z-food">En <b>M → Comer</b> buscá Güerrín o un café. Pedí con <b>E</b> y hacé clic para recuperar una vida.</span></div>
    </div>
    <div id="z-warning" role="status"></div>
    <div class="z-foot"><button id="z-room"></button><button id="z-start"></button></div>
@@ -222,7 +292,7 @@ export function panelZ({
     `
  <button id="z-enter" title="Modo zombis (Z)" aria-label="Modo zombis">${hazard}<span>Zombis</span><kbd>Z</kbd></button>
  <div id="z-hud" hidden>
-  <div id="z-meter"><div id="z-title">${hazard}<b id="z-round"></b><span id="z-num"></span></div>
+  <div id="z-meter"><div id="z-location"></div><div id="z-title">${hazard}<b id="z-round"></b><span id="z-num"></span></div>
   <div id="z-vitals"><div><i></i><i></i><i></i></div><span id="z-bites"></span></div>
   <div id="z-trapito"></div>
   <div id="z-mates"></div>
@@ -238,18 +308,24 @@ export function panelZ({
   <div id="z-mark"></div>
   <div id="z-arrows">${Array.from({ length: 8 }, () => '<i hidden></i>').join('')}</div>
   <div id="z-result" hidden><small id="z-label"></small><strong id="z-summary"></strong><span id="z-stats"></span>
+    <p id="z-route-result"></p>
+    <button id="z-next" type="button" hidden>Continuar en Lanús →</button>
     <div><button id="z-leave">Volver al paseo</button><button id="z-retry">Jugar de nuevo</button></div>
   </div>
  </div>`,
   )
   const btns = [...document.querySelectorAll('#brote [data-level]')]
+  const maps = [...document.querySelectorAll('#brote [data-zmap]')]
   let level = 2,
+    mapId = 'capital',
+    advanced = false,
+    retry = false,
     selection = '',
     current = null,
     stamp = '',
     nextScores = 0,
     markTime = 0,
-    ready = false
+    cover = ''
   const arrows = [...$('z-arrows').children]
   const lives = [...$('z-vitals').querySelectorAll('i')]
   const cards = new Map()
@@ -297,7 +373,7 @@ export function panelZ({
       button.setAttribute('aria-pressed', String(selection === id))
       const [name, info, count] = button.children
       name.textContent = (q.current ? 'Tu partida · ' : '') + q.name
-      info.textContent = niveles[level - 1].name + ' · Horda ' + wave + '/5'
+      info.textContent = mapName(q.pulse.map) + ' · ' + niveles[level - 1].name + ' · Horda ' + wave + '/5'
       count.textContent = Math.max(1, team.length) + '/8'
     }
   }
@@ -314,9 +390,10 @@ export function panelZ({
     const tag = JSON.stringify([
       state.uid,
       level,
+      mapId,
       selection,
       live(s),
-      hosts.map((q) => [key(q), q.name, q.pulse.wave, q.pulse.level, q.pulse.team?.length]),
+      hosts.map((q) => [key(q), q.name, q.pulse.map, q.pulse.wave, q.pulse.level, q.pulse.team?.length]),
     ])
     if (selected) {
       const { team = [], wave } = selected.pulse
@@ -327,6 +404,23 @@ export function panelZ({
     }
     if (tag === stamp && !force) return
     stamp = tag
+    const preview = selected ? selected.pulse.map || 'capital' : mapId
+    if (cover !== preview) {
+      cover = preview
+      poster(document.querySelector('#brote canvas'), preview === 'lanus')
+      set('z-place', preview === 'lanus' ? 'Lanús' : 'Buenos Aires')
+    }
+    for (const b of maps) b.setAttribute('aria-pressed', String(b.dataset.zmap === mapId))
+    $('z-food').hidden = mapId === 'lanus'
+    set('z-route', advanced ? 'Campaña · Etapa 2' : 'Partida libre')
+    set(
+      'z-map-note',
+      advanced
+        ? 'Desbloqueaste Lanús. Podés volver a jugar en cualquiera de los dos mapas.'
+        : mapId === 'lanus'
+          ? 'Partida libre en Lanús. Podés jugar acá sin haber completado Capital.'
+          : 'Superá las cinco hordas para seguir en Lanús o elegí Lanús ahora en partida libre.',
+    )
     $('z-lobby').hidden = !showLobby
     $('z-settings').hidden = !creating
     $('z-roster').hidden = !selected
@@ -374,6 +468,11 @@ export function panelZ({
     )
   }
   $('z-create').onclick = () => select('new')
+  for (const b of maps)
+    b.onclick = () => {
+      mapId = b.dataset.zmap
+      select('new')
+    }
   btns.forEach(
     (b) =>
       (b.onclick = () => {
@@ -397,27 +496,35 @@ export function panelZ({
     open()
   }
   $('z-start').onclick = () => {
-    if (!selection || selection === 'new') return start(level, null)
+    if (!selection || selection === 'new') return start(level, null, mapId)
     const selected = sessions(current).find((q) => key(q) === selection)
     if (!selected) return refresh(current, true)
     if (selected.current) return menu()
-    start(selected.pulse.level, selected)
+    start(selected.pulse.level, selected, selected.pulse.map || 'capital')
   }
   $('z-leave').onclick = exit
-  $('z-retry').onclick = open
+  $('z-retry').onclick = () => {
+    retry = true
+    try {
+      open()
+    } finally {
+      retry = false
+    }
+  }
+  $('z-next').onclick = () => {
+    if (!$('z-next').hidden && !$('z-result').hidden) nextMap?.()
+  }
   $('controls')
     .querySelector('dl')
     .insertAdjacentHTML('afterbegin', '<div><dt>Modo zombis</dt><dd><kbd>Z</kbd></dd></div>')
   let inviting
   return {
     open(s) {
-      if (!ready) {
-        poster(document.querySelector('#brote canvas'))
-        ready = true
-      }
+      advanced = unlocked()
+      mapId = (retry || live(s)) && s.map ? s.map : advanced ? 'lanus' : 'capital'
       current = s
       if (s.mission) level = s.level
-      selection = ''
+      selection = retry && !s.leader ? 'new' : ''
       menu('brote')
       refresh(s, true)
       $('z-sessions').scrollTop = 0
@@ -453,18 +560,19 @@ export function panelZ({
       $('hud').toggleAttribute('data-out', s.out)
       $('hud').toggleAttribute('data-finished', end)
       const car = s.carHP != null && !s.out && !end
-      $('hud').toggleAttribute('data-zcar', car)
+      $('hud').toggleAttribute('data-zcar', car && !p.roof)
       $('hud').toggleAttribute('data-wreck', car && s.carHP === 0)
       $('z-car').hidden = !car
       if (car) {
         const meter = $('z-car')
         set('z-health', s.carHP + '%')
-        set('z-crushed', s.crushed + ' ' + (s.crushed === 1 ? 'atropellado' : 'atropellados'))
+        set('z-crushed',p.roof ? (p.roof.bus ? 'Techo del colectivo' : 'Techo del auto') : s.crushed + ' ' + (s.crushed === 1 ? 'atropellado' : 'atropellados'))
         meter.style.setProperty('--hp', s.carHP + '%')
         meter.style.setProperty('--paint', s.carHP > 55 ? '#b6e6bb' : s.carHP > 25 ? '#ffbb6d' : '#ff6550')
         meter.classList.toggle('struck', s.carHit > 0.48)
       }
       $('z-result').hidden = !end
+      set('z-location', mapName(s.map))
       set('z-round', 'Horda ' + s.wave + ' / 5')
       set('z-num', s.stage === 'fight' ? s.remaining + ' en pie' : level)
       set('z-bites', 3 - s.bites + ' / 3 vidas')
@@ -507,9 +615,9 @@ export function panelZ({
                 : s.messageTime > 0
                   ? s.message
                   : car && s.carHit > 0 && s.carHP <= 25
-                    ? '¡El auto no aguanta más!'
+                    ? (p.roof ? '¡Saltá antes de que se rompa!' : '¡El auto no aguanta más!')
                     : car && s.carHit > 0 && Math.abs(p.shared?.car?.speed ?? p.speed) < 4
-                      ? '¡Están atacando el auto!'
+                      ? (p.roof?.bus ? '¡Están atacando el colectivo!' : '¡Están atacando el auto!')
                       : s.stage === 'count'
                         ? (s.wave === 1 ? 'Primera horda' : 'Siguiente horda') +
                           ' en ' +
@@ -518,11 +626,25 @@ export function panelZ({
                         : '',
       )
       if (end) {
-        set('z-label', level + ' · Horda ' + s.wave + ' de 5')
+        const capitalWon = s.stage === 'won' && s.map !== 'lanus'
+        const canContinue = capitalWon && !s.leader
+        $('z-next').hidden = !canContinue
+        set('z-retry', capitalWon && s.leader ? 'Ver partidas' : 'Jugar de nuevo')
+        set(
+          'z-route-result',
+          capitalWon
+            ? s.leader
+              ? 'Esperá a que el anfitrión continúe en Lanús o elegí otra partida.'
+              : 'Desbloqueaste Estación Lanús para la campaña.'
+            : '',
+        )
+        set('z-label', mapName(s.map) + ' · ' + level + ' · Horda ' + s.wave + ' de 5')
         set(
           'z-summary',
           s.stage === 'won'
-            ? 'Ciudad a salvo'
+            ? s.map === 'lanus'
+              ? 'Estación a salvo'
+              : 'Ciudad a salvo'
             : s.team.length > 1
               ? 'Cayó el equipo'
               : 'Te mordieron tres veces',

@@ -17,6 +17,7 @@ const sources = new Map(
     export let Batch, scene, camera, material, textures, canvasTex, strip, u, rect
   `,
     city: `
+    import { enLanus, baseLanus, viaCerrada, lateral, tramo, cruces, via } from './lanusPlano.js'
     import { coreMap, LIM_X, LIM_Z } from './extension.js'
     import { clamp } from './engine.js'
     import data from '../public/mapa.json' with { type:'json' }

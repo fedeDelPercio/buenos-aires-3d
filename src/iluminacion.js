@@ -1,3 +1,4 @@
+import { destruido } from './desgaste.js'
 import { T, Batch, camera, groups, scene, u, material } from './engine.js'
 import { halfWidth, lengthOf, profile } from './dimensiones.js'
 
@@ -7,8 +8,14 @@ import { halfWidth, lengthOf, profile } from './dimensiones.js'
 export function bakeStreetLighting(lights, trees, lightProfile) {
   const size = lightProfile ? 1280 : 2304
   const scale = size / 3328
-  const field = new Uint8Array(size * size * 4)
+  const core = new Uint8Array(size * size * 4)
+  const side = lightProfile ? 320 : 576
+  const south = new Uint8Array(side * side * 4)
   const pool = (x, z, radius, channel, power) => {
+    if(z>3000) stamp(south,side,side/768,x,z-3600,radius,channel,power)
+    else stamp(core,size,scale,x,z,radius,channel,power)
+  }
+  function stamp(field,size,scale,x,z,radius,channel,power) {
     const cx = x * scale + size / 2 - 0.5
     const cz = z * scale + size / 2 - 0.5
     const r = radius * scale
@@ -60,11 +67,28 @@ export function bakeStreetLighting(lights, trees, lightProfile) {
       }
     }
   }
+  for(const d of [-10,0,10])pool(-2+d,3600+20,9,0,226)
+  for (let i=-70;i<=70;i+=12) {
+    for(const x of [-74,-64])pool(x,3600+i,9,0,166)
+    pool(-10-i*.28,3600+i,15,0,145)
+  }
+  pool(-17,3584,19,0,229)
+  pool(-95,3443,16,3,215)
+  cityLights?.dispose()
+  southLights?.dispose()
+  cityLights = texture(core,size)
+  southLights = texture(south,side)
+  u.streetLight.value = cityLights
+}
+let cityLights, southLights
+export function setStreetLighting(south) {
+  u.streetLight.value = south ? southLights : cityLights
+}
+function texture(field, size) {
   const map = new T.DataTexture(field, size, size)
   map.magFilter = map.minFilter = T.LinearFilter
   map.needsUpdate = true
-  u.streetLight.value?.dispose()
-  u.streetLight.value = map
+  return map
 }
 
 // Clipped blades along the lawn at the north end of Plaza de la República.
@@ -246,7 +270,7 @@ export function streetProjections(lightProfile) {
         origin.setXYZW(count, o.x, o.z, x, z)
         shape.setXYZW(count++, w, l, h, 0)
       }
-      if (night > 0.035 && (o.occupied !== false || o.driven)) {
+      if (night > 0.035 && (o.occupied !== false || o.driven) && !destruido(o)) {
         if (!o.driven) {
           origin.setXYZW(count, o.x, o.z, x, z)
           shape.setXYZW(count++, w, l, 0, 2)

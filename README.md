@@ -8,13 +8,19 @@ Para jugar sin conexión, generá `Buenos Aires.html` con `npm run build` y abri
 
 ![Plaza de la República al atardecer](qa/qa-final-plaza.jpg)
 
+## Estación Lanús
+
+**Z** abre el selector de zombis. La campaña empieza en Capital Federal. Al ganar la quinta oleada, elegí **Continuar en Lanús**. En cooperativo el anfitrión inicia la segunda etapa para el grupo. El progreso se guarda en cada navegador. Si querés ir directamente, elegí **Estación Lanús** desde el selector. La partida libre deja intacto el progreso de la campaña.
+
+En el paseo podés usar **M → Viajar a Lanús** y **M → Volver al Obelisco**. Hay siete puntos de traslado locales. El paso bajo nivel y la escalera del puente conectan los dos lados de las vías. Los trenes del Roca son escenográficos. Consultá [referencias, alcance y atribución de mapas](datos/lanus.md).
+
 ## Buenos Aires infectada
 
 [Abrí el selector de zombis](https://buenos-aires-3d-dun.vercel.app/?zombis) o apretá **Z** desde el paseo. Elegí la dificultad y empezá en el jardín de la Plaza de la República. Podés recorrer todas las calles sin límite de tiempo ni penalización por alejarte del Obelisco. **M → Barrios** te lleva a cada zona nueva y conserva la partida. Si viajás desde un auto lo dejás estacionado en el lugar de origen. Con **Tab** cambiás el equipo a pie y con **Q** volvés al paseo.
 
 **Autos en modo zombis**. Hay dos autos vacíos a los costados del jardín BA. También podés tomar uno estacionado o acercarte a uno del tránsito para que frene. **E** para subir o bajar con el vehículo detenido, **WASD** para manejar, **Espacio** para frenar y **C** para alternar entre cabina y cámara exterior. Acercate al auto de un compañero detenido y usá **E** para viajar juntos, hasta cuatro personas por auto.
 
-A partir de unos **14 km/h** podés atropellar zombis de frente o marcha atrás. Cada atropello resta uno o dos puntos de resistencia. Si te rodean y golpean el auto, el daño aumenta con la cantidad de atacantes. El indicador cambia de color y aparece humo al bajar del 37 %. Al llegar al 0 % el auto se para. Tenés un instante para salir con **E** antes de la evacuación automática. Corré con **Shift** y buscá otro. Cada vehículo guarda su propio daño hasta que termina la partida.
+A partir de unos **14 km/h** podés atropellar zombis de frente o marcha atrás. Cada atropello resta uno o dos puntos de resistencia. Si te rodean y golpean el auto, el daño aumenta con la cantidad de atacantes. En paseo y en zombis los choques fuertes y los impactos repetidos también desgastan el vehículo. Sale humo al llegar al 45 % y fuego al llegar al 18 %. Al quedarse sin vida se detiene y explota después de 1,8 segundos. Tenés un instante para salir con **E** antes de la evacuación automática. Corré con **Shift** y buscá otro. Cada vehículo guarda su propio daño hasta que termina la partida.
 
 **M → Barrios** abre ocho destinos en la zona ficticia. Además de Parque del Norte, Distrito del Río, Feria del Sur y Mercado del Oeste, hay otras cuatro cuadras hacia cada lado. Buscá el Parque de los Arcos al norte, el Paseo del Faro al este, la Plaza del Tango al sur y el Jardín del Sol al oeste. También se pueden recorrer en el paseo libre.
 
@@ -36,7 +42,7 @@ Sobreviví a cinco hordas. Cada impacto en la cabeza elimina al zombi de inmedia
 
 Para jugar en cooperativo, creá una sala con **N** y compartí su enlace. Abrí **Z**, elegí la partida por anfitrión y tocá **Unirme a la horda**. En la misma sala podés crear otra partida independiente. Debajo del botón ves los nombres, la cantidad de jugadores y las bajas de cada uno en esa oleada. El marcador se actualiza mientras juegan y vuelve a cero al cambiar de horda. Las bajas en auto cuentan para quien maneja.
 
-Durante la cuenta regresiva, los círculos naranjas en la calle y en el mapa indican dónde aparecerán los zombis. También se avisan los refuerzos. Si un auto bloquea el lugar o el equipo se aleja, la horda puede elegir otro punto. **Espacio** te permite saltar a pie, caer sobre el techo de un auto y volver a saltar desde ahí. Para cruzarlo de una, tomá carrera con **Shift**.
+Durante la cuenta regresiva, los círculos naranjas en la calle y en el mapa indican dónde aparecerán los zombis. También se avisan los refuerzos. Si un auto bloquea el lugar o el equipo se aleja, la horda puede elegir otro punto. **Espacio** te permite saltar a pie, caer sobre el techo de un auto y volver a saltar desde ahí. Para cruzarlo de una, tomá carrera con **Shift**. Desde un auto podés saltar a un colectivo cercano. Mientras estés sobre el techo, los zombis dañan el vehículo. Cuando lo destruyen perdés el apoyo y la protección.
 
 Cada jugador empieza con **tres vidas**. Cada mordida quita una. Al perder la última, pasás a ver la partida desde la perspectiva de un compañero. La cruz roja indica dónde cayó un compañero. Para reanimarlo, acercate a pie a menos de 2,6 m, tocá **E** y quedate cerca 2 segundos. Podés cancelar con **E** o alejándote. Vuelve con una vida y 3 segundos de protección. Si alguien sobrevive a las cinco hordas, gana el equipo. Cuando cae el último jugador, termina la ronda. El anfitrión coordina la simulación. En línea, abrir un menú no pausa la partida. Conviene mantener la pestaña activa porque el navegador puede suspenderla en segundo plano. Si el anfitrión abandona, los demás vuelven al paseo.
 
@@ -64,7 +70,7 @@ En la calle, un impacto directo puede matar a un peatón y los que están cerca 
 | --- | --- |
 | Clic izquierdo | Disparar. Mantenelo para repetir con Ráfaga |
 | Botón derecho | Mantener la mira |
-| 1, 2, 3 | Ráfaga, Trueno y Prisma |
+| 1, 2, 3 | Ráfaga, Trueno y Prisma. Repetí el número seleccionado para volver a los puños |
 | 4, 5, 6 | Piñas, cuchillo de energía y granada de pulso |
 | Tab o rueda | Elegir entre las seis opciones |
 | R | Recargar energía |
@@ -262,6 +268,8 @@ La [novena revisión](qa/hallazgos-2026-12-12-v9.md) documenta el festejo, los l
 Ejecutá `npm run build:web` en la raíz. Genera el cliente en `web-release/public` con nombres derivados del contenido y copia el servidor de salas en `web-release/api`. Las texturas mantienen sus dimensiones. El navegador puede guardar los recursos en caché entre visitas. La versión autónoma usa los PNG originales.
 
 Para probar la edición multijugador localmente, instalá las dependencias con `npm ci` y `npm ci --prefix online`, compilá con `npm run build:web` y usá `npm run play` en [127.0.0.1:5277](http://127.0.0.1:5277/). El archivo HTML autónomo permite jugar en solitario y enlaza a la edición en línea. El servidor de desarrollo de Vite por sí solo no incluye la función de salas.
+
+Con la edición web compilada, ejecutá de a una las pruebas de Chrome `node qa/lanus.mjs`, `node qa/campana-lanus.mjs` y `node qa/vehiculos-incendio.mjs`. Para el recorrido cooperativo, el ensayo automatiza los aciertos y deja correr la simulación de las cinco oleadas y el servicio de salas. Para verificar la navegación y los choques sin abrir Chrome usá `node qa/obstaculos-z.mjs`, `node qa/salto.mjs` y `node qa/destrabar.mjs`.
 
 Las pruebas de la versión 11 están en `npm run qa:v11`. Incluyen los asientos, las cámaras, el equipo y los peatones. Consultá el [informe de pruebas con capturas](qa/hallazgos-2026-12-15-v11.md) para ver el alcance y las limitaciones.
 

@@ -1,3 +1,4 @@
+import { destruido } from './desgaste.js'
 import { eyeOffset, halfWidth } from './dimensiones.js'
 import { precipitation } from './lluvia.js'
 import { lengthOf } from './autos.js'
@@ -46,8 +47,13 @@ export function effects(dt, r, interior) {
   lastEye.copy(pos)
   projections(vehicles, walkers, night, r, interior)
   const light = (x, y, z, a, b, c, s) => {
-    glowPos.set([x, y, z], k * 3)
-    glowColor.set([a, b, c], k * 3)
+    const i=k*3
+    glowPos[i]=x
+    glowPos[i+1]=y
+    glowPos[i+2]=z
+    glowColor[i]=a
+    glowColor[i+1]=b
+    glowColor[i+2]=c
     glowSize[k++] = s
   }
   const emergency = vehicles.find((v) => v.special === 'same')
@@ -62,14 +68,14 @@ export function effects(dt, r, interior) {
     light(x, 2.811, z, 0.21 * pulse, 1.31 * pulse, 2.5 * pulse, 3.1)
   }
   for (let [x, y, z] of lights)
-    if (Math.hypot(x - pos.x, z - pos.z) < 155) {
+    if ((x-pos.x)**2 + (z-pos.z)**2 < 155**2) {
       let n = y < 3 ? 1 : night
       light(x, y, z, n, 0.76 * n, 0.43 * n, y < 3 ? 1.2 : 5.4)
     }
   if (night > 0.05)
     for (let o of vehicles) {
       if (
-        Math.hypot(o.x - pos.x, o.z - pos.z) > 129 ||
+        (o.x-pos.x)**2 + (o.z-pos.z)**2 > 129**2 || destruido(o) ||
         (o.driven && pos.y < 1.6) ||
         (o.occupied === false && !o.driven)
       )

@@ -1,3 +1,4 @@
+import { destruido } from './desgaste.js'
 import { clamp, PI, mix } from './engine.js'
 import { mount } from './autos.js'
 import { local, vehicles, walkers, routes, overlap, free } from './mobility.js'
@@ -9,7 +10,7 @@ export function busAtDoor(p) {
   if (p.drive || p.change || p.ride || p.indoors || p.transit) return
   for (const o of vehicles) {
     if (
-      !o.bus || o.remote ||
+      !o.bus || o.remote || destruido(o) ||
       o.driven ||
       Math.abs(o.z - p.z) > 8 ||
       Math.abs(o.x - p.x) > 8 ||

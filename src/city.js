@@ -1,3 +1,5 @@
+import { enLanus, baseLanus, viaCerrada, lateral, tramo, cruces, via } from './lanusPlano.js'
+import { barrioLanus } from './lanus.js'
 import { storefronts, relief } from './frentes.js'
 import { buildSkins, plinth } from './zocalos.js'
 import { buildExtension, coreMap, LIM_X, LIM_Z } from './extension.js'
@@ -28,7 +30,7 @@ const cells = new Map(), buildingsByCell = new Map()
 function addCell(x, z, X, Z, ob, index = cells) {
   for (let i = Math.floor(Math.min(x, X) / 20); i <= Math.max(x, X) / 20; i++)
     for (let j = Math.floor(Math.min(z, Z) / 20); j <= Math.max(z, Z) / 20; j++) {
-      const k = i * 200 + j
+      const k = i * 1000 + j
       if (!index.has(k)) index.set(k, [])
       index.get(k).push(ob)
     }
@@ -49,7 +51,7 @@ export function near(x, z, x1, z1, x2, z2) {
   return [x1 + a * t, z1 + b * t]
 }
 export function collide(x, z, r) {
-  let barriers = cells.get(Math.floor(x / 20) * 200 + Math.floor(z / 20)) || []
+  let barriers = cells.get(Math.floor(x / 20) * 1000 + Math.floor(z / 20)) || []
   for (let [a, b, c, d, k] of barriers) {
     let [u, v] = near(x, z, a, b, c, d),
       len = Math.hypot(x - u, z - v)
@@ -57,6 +59,17 @@ export function collide(x, z, r) {
       x = u + ((x - u) * (r + k)) / len
       z = v + ((z - v) * (r + k)) / len
     }
+  }
+  if (enLanus(z)) {
+    // Station crossings are for pedestrians. Stop the vehicle footprint
+    // before the first stair even at maximum speed.
+    if (r>.55) {
+      const d = lateral(x,z), t = tramo(x,z)
+      for(const c of cruces) if(Math.abs(t-c.t) < c.width/2+r && Math.abs(d)<15+c.run+r) {
+        ;[x,z] = via(Math.sign(d)*(15+c.run+r),t)
+      }
+    }
+    return [clamp(x,-235,235),clamp(z,baseLanus-230,baseLanus+230)]
   }
   return [clamp(x, -LIM_X, LIM_X), clamp(z, -LIM_Z, LIM_Z)]
 }
@@ -76,9 +89,11 @@ function indexBlocks() {
 // Navigation and spawning need to reject points deep inside a footprint as
 // well as the street furniture and the thin façades used by normal collisions.
 export function sueloLibre(x,z,r=0.33) {
-  if (!(Math.abs(x) <= LIM_X-r && Math.abs(z) <= LIM_Z-r)) return false
+  if (enLanus(z)) {
+    if (Math.abs(x)>235-r || Math.abs(z-baseLanus)>230-r || viaCerrada(x,z,r)) return false
+  } else if (!(Math.abs(x) <= LIM_X-r && Math.abs(z) <= LIM_Z-r)) return false
   if (Math.max(Math.abs(x),Math.abs(z))<3.5+r) return false
-  const k = Math.floor(x/20)*200 + Math.floor(z/20)
+  const k = Math.floor(x/20)*1000 + Math.floor(z/20)
   const shapes=buildingsByCell.get(k)
   if(shapes) for (const p of shapes) {
     let inside=false
@@ -790,5 +805,6 @@ export function city(data) {
   furniture()
   plazaLavalle()
   buildExtension({map,segments,batch,poly,strip,barrier,rect,trees,lights,label,shade,signal,crossing})
+  barrioLanus({map,segments,barrier,tree,lamp,shade,signal})
   indexBlocks()
 }

@@ -36,10 +36,11 @@ try {
   const ids = []
   for (let j = 0; j < 8; j++) ids.push((await put(j, { hits })).uid)
   const team = ids.map((uid, i) => [uid, i % 4, 81 + i, 2*i])
-  const incoming = [[152500, -98002], [14322,12933]]
+  const incoming = [[152500, -98002], [14322,389833]]
+  mob[0][2]=369901
   const data = await put(
     0,
-    { host: true, stage: 'fight', wave: 5, remaining: 96, total: 96, team, mob, incoming, frame: 5137, aid: [[ids[0], ids[3], 55]] },
+    { host: true, map:'lanus', previous:'capital1', stage: 'fight', wave: 5, remaining: 96, total: 96, team, mob, incoming, frame: 5137, aid: [[ids[0], ids[3], 55]] },
     'a'.repeat(5900),
   )
   assert.equal(data.players.length, 8)
@@ -47,6 +48,8 @@ try {
     const view = await put(j, { hits, meals: 81 + j, rescue: ids[3] })
     assert.equal(view.players.find((v) => v.uid === ids[j]).pulse.meals, 81 + j)
     const state = view.players.find((v) => v.uid === ids[0]).pulse
+    assert.equal(state.map, 'lanus')
+    assert.equal(state.previous,'capital1')
     assert.deepEqual(state.team, team)
     assert.deepEqual(state.incoming, incoming)
     assert.equal(state.frame, 5137)

@@ -3,6 +3,7 @@ import { barrios } from './extension.js'
 import { cafesBrote } from './calle.js'
 import { prepararEquipo } from './equipoMapa.js'
 import { armerias } from './armerias.js'
+import { puntosLanus } from './lanusPlano.js'
 import './novedades.css'
 const gc =
   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="m6 9 3 3-3 3m6 0h5"/></svg>'
@@ -24,13 +25,15 @@ export function actividades(state, subte, comercios, taxi, p) {
   )
   for (const { name, x, z, a } of armerias)
     places.push(['Armería · ' + name, 'Reponer munición con E', x, z + 1.15, a, 0, 'armerias'])
+  const firstLanus = places.length
+  places.push(...puntosLanus)
   $('#dest').innerHTML = places
     .map(
       ([name, info], i) =>
         '<button data-to="' +
         i +
         '"><i class="pinNumero">' +
-        (i + 1) +
+        (i >= firstLanus ? i - firstLanus + 1 : i + 1) +
         '</i><span>' +
         name +
         '<small>' +
@@ -46,6 +49,15 @@ export function actividades(state, subte, comercios, taxi, p) {
     'beforeend',
     '<div id="listaEquipo" aria-label="Compañeros" hidden></div>',
   )
+  $('#filtros').insertAdjacentHTML(
+    'beforeend',
+    '<button type="button" id="z-travel">Viajar a Lanús ↗</button>',
+  )
+  $('#z-travel').onclick = () => {
+    if ($('#hud[data-z]')) return
+    const i = $('#dest').hasAttribute('data-lanus') ? 0 : firstLanus
+    $('#dest [data-to="' + i + '"]').click()
+  }
   for (const btn of document.querySelectorAll('[data-cat]'))
     btn.onclick = () => {
       select(btn.dataset.cat)
@@ -96,11 +108,18 @@ export function actividades(state, subte, comercios, taxi, p) {
     '<button class="tool" id="online" aria-label="Jugar con amigos (N)" title="Jugar con amigos (N)"><svg viewBox="0 0 24 24"><circle cx="8" cy="8" r="3.3"/><path d="M2 20v-2c0-6 12-6 12 0v2M15 5a3.3 3.3 0 0 1 0 6m2 3c3 .2 5 1.8 5 4v2"/></svg></button>',
   )
 }
-export function mapaBrote() {
+export function mapaBrote(south = false) {
   const active = !!$('#hud[data-z]')
-  if (active !== $('#dest').hasAttribute('data-outbreak')) {
+  const changed = south !== $('#dest').hasAttribute('data-lanus')
+  if (changed || active !== $('#dest').hasAttribute('data-outbreak')) {
     $('#dest').toggleAttribute('data-outbreak', active)
-    select($('#filtros .chosen')?.dataset.cat || 'todo')
+    $('#dest').toggleAttribute('data-lanus', south)
+    $('#z-travel').hidden = active
+    $('#z-travel').textContent = south ? 'Volver al Obelisco ↗' : 'Viajar a Lanús ↗'
+    $('[data-cat="todo"]').textContent = south ? 'Estación Lanús' : 'Todos'
+    for (const tab of document.querySelectorAll('#filtros [data-cat]'))
+      if (!['todo', 'equipo'].includes(tab.dataset.cat)) tab.hidden = south
+    select(changed ? 'todo' : $('#filtros .chosen')?.dataset.cat || 'todo')
   }
 }
 function select(key) {
@@ -109,10 +128,13 @@ function select(key) {
     o.classList.toggle('chosen', active)
     o.setAttribute('aria-pressed', String(active))
   }
+  const south = $('#dest').hasAttribute('data-lanus')
   const healing = key === 'comer' && !!$('#hud[data-z]')
   for (const o of document.querySelectorAll('#dest [data-to]')) {
     const cart = o.dataset.group === 'cafe'
-    o.hidden = healing ? !cart && o.dataset.to !== '2' : cart || (key !== 'todo' && o.dataset.group !== key)
+    o.hidden =
+      south !== (o.dataset.group === 'lanus') ||
+      (healing ? !cart && o.dataset.to !== '2' : cart || (key !== 'todo' && o.dataset.group !== key))
     if (o.dataset.to === '2')
       o.querySelector('small').textContent = healing ? 'Porción de muzza · +1 vida' : places[2][1]
   }

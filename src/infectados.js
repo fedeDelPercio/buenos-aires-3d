@@ -1,3 +1,4 @@
+import { alturaLanus } from './lanusPlano.js'
 import { T, u, textures, scene, camera, lightProfile } from './engine.js'
 import { TRAPITO, escalaTrapito } from './horda.js'
 
@@ -730,7 +731,7 @@ void main(){
   vec3 sky=mix(vec3(.747,.795,.838),vec3(.32,.403,.505),night);
   vec3 ambient=sky*(.79+.21*n.y);
   vec3 sunlight=mix(vec3(.54,.53,.495),vec3(.89,.59,.337),gold);
-  vec4 street=texture2D(streetLight,pos.xz/3328.+.5);
+  vec4 street=texture2D(streetLight,(pos.z>3000.?(pos.xz-vec2(0.,3600.))/768.:pos.xz/3328.)+.5);
   vec3 bounce=(street.r*vec3(.63,.492,.29)+street.a*vec3(.71,.41,.16))*(night+gold*.17);
   vec3 col=al*(ambient+bounce+sunlight*day*lit*direct*(1.-overcast*.85));
   float rim=pow(1.-max(0.,dot(n,view)),3.);
@@ -820,8 +821,7 @@ export function infectados() {
       mesh.visible = false
     }
   }
-  function tick(dt, list) {
-    if (!list.length) return clear()
+  function warm() {
     if (!layers) {
       const mat = new T.ShaderMaterial({
         uniforms: { ...u, portraits: { value: textures.person }, outfits: { value: textures.clothes } },
@@ -837,6 +837,11 @@ export function infectados() {
         pool(new T.PlaneGeometry(2, 2), contact(), 2),
       ]
     }
+    return layers
+  }
+  function tick(dt, list) {
+    if (!list.length) return clear()
+    if (!layers) warm()
     ++frame
     for (const mesh of layers) mesh.count = 0
     const eye = camera.position
@@ -865,7 +870,7 @@ export function infectados() {
       const radius = (lightProfile ? 8 : 13) + (s.near ? 1 : 0)
       s.near = dx * dx + dz * dz < radius * radius
       const travel = q.runOver ? 2.25 * (1 - Math.exp(-q.dead * 5)) : 0
-      m.makeRotationY(q.a || 0).setPosition(q.x + travel * Math.sin(q.a), 0.05, q.z + travel * Math.cos(q.a))
+      m.makeRotationY(q.a || 0).setPosition(q.x + travel * Math.sin(q.a), 0.05 + alturaLanus(q.x,q.z), q.z + travel * Math.cos(q.a))
       if (q.kind === TRAPITO) m.scale(large)
       insert(layers[s.near ? 0 : 1], m, q, s)
       insert(layers[2], m, q, s)
@@ -878,5 +883,5 @@ export function infectados() {
       mesh.instanceMatrix.needsUpdate = gait.needsUpdate = extra.needsUpdate = true
     }
   }
-  return { tick, clear }
+  return { tick, clear, warm }
 }

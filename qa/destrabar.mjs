@@ -1,3 +1,4 @@
+import { salud, estadoGaraje, aplicarDesgaste, iniciarGaraje } from '../src/desgaste.js'
 import assert from 'node:assert/strict'
 import { registerHooks } from 'node:module'
 
@@ -18,7 +19,7 @@ hooks.deregister()
 const car = (z, x = 0) => ({ id: 0, z, x, t: z, speed: 0, a: 0 })
 const p = {}
 function init(...pile) {
-  Object.assign(p, car(0), { car: { ...car(0), driven: true } })
+  Object.assign(p, car(0), { car: { ...car(0), driven: true, netId: 70 } })
   vehicles.splice(0, vehicles.length, p.car, ...pile)
   routes[0] = { cars: pile, at: (t) => [0, t, 0], len: 200 }
 }
@@ -29,6 +30,23 @@ function drive(steps, sign = 1) {
       for (let k = j + 1; k < vehicles.length; k++) assert(overlap(vehicles[j], vehicles[k]) <= 0)
   }
 }
+init()
+drive(45)
+assert.equal(salud(p.car),100)
+drive(200)
+const after = salud(p.car)
+assert(after>0 && after<100)
+assert.deepEqual(estadoGaraje(),[[70,Math.ceil(after)]])
+aplicarDesgaste([[70,100]])
+assert.equal(salud(p.car), after)
+iniciarGaraje({mission:'abc'})
+assert.equal(salud(p.car),100)
+aplicarDesgaste([[70,0]],'def')
+assert.equal(salud(p.car),100)
+aplicarDesgaste([[70,0]],'abc')
+assert.equal(salud(p.car),0)
+iniciarGaraje(null)
+assert.equal(salud(p.car),after)
 const tail = car(14)
 init(car(4.5), car(9), tail)
 drive(180)

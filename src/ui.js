@@ -1,3 +1,4 @@
+import { salud } from './desgaste.js'
 import { agenda } from './calle.js'
 import { map, closest } from './city.js'
 import { barrios, LIM_X, LIM_Z, zona } from './extension.js'
@@ -6,6 +7,8 @@ import { models, vehicles } from './traffic.js'
 import './style.css'
 import { marcadores, filtroEquipo, mapaBrote } from './novedades.js'
 import { equipoEnMapa, encuadreEquipo, dibujarEquipo } from './equipoMapa.js'
+import { baseLanus, cruces, enLanus, lateral, nombreLanus, puntosLanus, tramo, via } from './lanusPlano.js'
+import lanus from './lanus.json'
 export const $ = (s) => document.querySelector(s)
 export const places = [
   ['Plaza de la República', 'Obelisco y jardín BA', 9, -81, -0.099, 0.312],
@@ -93,6 +96,75 @@ export function initUI() {
 }
 let chart, oldLoc, oldZone, oldTime, oldAction, oldAudio, oldMode, timer
 const chartRadius = Math.max(LIM_X, LIM_Z) + 130
+let southChart
+const southRadius = 285
+// A separate cached chart avoids allocating a texture for the unused space
+// between the two districts. Source parcels and streets are station-relative.
+function stationChart() {
+  const canvas = document.createElement('canvas')
+  canvas.width = canvas.height = southRadius * 4
+  const c = canvas.getContext('2d')
+  c.scale(2, 2)
+  c.translate(southRadius, southRadius - baseLanus)
+  c.fillStyle = '#1b232a'
+  c.fillRect(-235, baseLanus - 230, 470, 460)
+  c.beginPath()
+  c.rect(-235, baseLanus - 230, 470, 460)
+  c.clip()
+  for (const [poly, h] of lanus.lots) {
+    c.beginPath()
+    for (const [x, z] of poly) c.lineTo(x, baseLanus + z)
+    c.fillStyle = h > 15 ? '#394650' : '#303c45'
+    c.fill()
+  }
+  function line(a, b, color, width) {
+    c.beginPath()
+    c.moveTo(...a)
+    c.lineTo(...b)
+    c.strokeStyle = color
+    c.lineWidth = width
+    c.stroke()
+  }
+  c.lineCap = 'round'
+  for (const [name, [x, z], [X, Z], width, ped] of lanus.roads) {
+    const major = name.includes('Yrigoyen') || name.includes('9 de Julio')
+    line(
+      [x, baseLanus + z],
+      [X, baseLanus + Z],
+      ped ? '#82a68f' : major ? '#d5ba78' : '#84949e',
+      width * (ped ? 0.4 : major ? 0.74 : 0.48),
+    )
+  }
+  c.lineCap = 'butt'
+  // Bus bays on the west side of the station.
+  c.fillStyle = '#294754'
+  c.fillRect(-83, baseLanus - 66, 17, 147)
+  for (const x of [-80, -69]) {
+    line([x, baseLanus - 65], [x, baseLanus + 80], '#8bb8c9', 2)
+    for (let t = -62; t < 79; t += 12)
+      line([x, baseLanus + t], [x + (x === -80 ? 4 : -4), baseLanus + t + 3], '#b7d5e2', 1.2)
+  }
+  // Draw the rail corridor in track coordinates, including both crossings.
+  line(via(0, -300), via(0, 300), '#121c25', 30)
+  for (const d of [-8, 8]) {
+    c.setLineDash([1.2, 3.6])
+    line(via(d, -300), via(d, 300), '#596675', 7)
+    c.setLineDash([])
+    for (const k of [-1.8, 1.8]) line(via(d + k, -300), via(d + k, 300), '#abb3b7', 0.9)
+  }
+  line(via(0, -92), via(0, 87), '#64788a', 6.5)
+  for (const { t, width, rise } of cruces) {
+    line(via(-30, t), via(30, t), '#111d25', width + 3)
+    if (rise < 0) c.setLineDash([4, 2])
+    line(via(-30, t), via(30, t), rise < 0 ? '#79d7d7' : '#f7cc87', width)
+    c.setLineDash([])
+  }
+  return canvas
+}
+function streetName(x, z) {
+  const landmark = enLanus(z) ? nombreLanus(x, z) : barrios.find((b) => b.contains(x, z))?.name
+  return landmark || closest(x, z).road?.name || 'En la calle'
+}
 export function baseMap() {
   chart = document.createElement('canvas')
   chart.width = chart.height = chartRadius * 2
@@ -136,17 +208,14 @@ export function baseMap() {
   }
 }
 export function mapDraw(canvas, p, big = false) {
-  if (big) mapaBrote()
   const { me, members } = equipoEnMapa(p)
-  const team =
-    big &&
-    filtroEquipo(
-      members,
-      (x, z) => barrios.find((b) => b.contains(x, z))?.name || closest(x, z).road?.name || 'En la calle',
-    )
+  const south = enLanus(me.z)
+  if (big) mapaBrote(south)
+  const team = big && filtroEquipo(members, streetName)
   const beyond = (q) => Math.abs(q.x) > 570 || Math.abs(q.z) > 509
   const expanded =
     big &&
+    !south &&
     (beyond(me) ||
       members.some(beyond) ||
       $('#filtros .chosen:is([data-cat="todo"], [data-cat="armerias"])') ||
@@ -158,13 +227,19 @@ export function mapDraw(canvas, p, big = false) {
   const { x, z, s } = team
     ? encuadreEquipo(me, members, w, h)
     : big
-      ? { x: 0, z: 0, s: expanded ? Math.min((w / 2 - 26) / LIM_X, (h / 2 - 26) / LIM_Z) : 0.61 }
-      : { x: me.x, z: me.z, s: 1.35 }
+      ? south
+        ? { x: 0, z: baseLanus, s: Math.min((w - 38) / 470, (h - 38) / 460) }
+        : { x: 0, z: 0, s: expanded ? Math.min((w / 2 - 26) / LIM_X, (h / 2 - 26) / LIM_Z) : 0.61 }
+      : { x: me.x, z: me.z, s: south ? 2.05 : 1.35 }
   c.save()
   c.translate(w / 2, h / 2)
   c.fillStyle = '#16212a'
   c.fillRect(-w, -h, 2 * w, 2 * h)
-  c.drawImage(chart, -(chartRadius + x) * s, -(chartRadius + z) * s, chart.width * s, chart.height * s)
+  if (south) {
+    southChart ??= stationChart()
+    const size = southRadius * 2 * s
+    c.drawImage(southChart, -(southRadius + x) * s, (baseLanus - southRadius - z) * s, size, size)
+  } else c.drawImage(chart, -(chartRadius + x) * s, -(chartRadius + z) * s, chart.width * s, chart.height * s)
   const write = (word, X, Z, rot = 0, district = false) => {
     c.save()
     c.translate((X - x) * s, (Z - z) * s)
@@ -177,7 +252,19 @@ export function mapDraw(canvas, p, big = false) {
     c.fillText(word, 0, 0)
     c.restore()
   }
-  if (big) {
+  if (south) {
+    if (big) {
+      write('LANÚS OESTE', -168, baseLanus - 104, 0, true)
+      write('LANÚS ESTE', 121, baseLanus - 91, 0, true)
+      write('AV. H. YRIGOYEN', -119, baseLanus + 9, -1.602)
+      write('AV. 25 DE MAYO', -170, baseLanus + 72, 0.09)
+      write('AV. 9 DE JULIO', 132, baseLanus + 122, 0.72)
+      write('ITUZAINGÓ', 157, baseLanus - 9, 0.72)
+      write('LÍNEA ROCA', ...via(0, -155), -1.287)
+    } else if (Math.abs(lateral(me.x, me.z)) > 21) {
+      write('Roca', ...via(0, tramo(x, z)), -1.287)
+    }
+  } else if (big) {
     write('AV. CORRIENTES', 356, expanded ? -140 : -24)
     write('9 DE JULIO', -59, expanded ? -478 : 364, -PI / 2)
     if (!expanded) {
@@ -202,11 +289,19 @@ export function mapDraw(canvas, p, big = false) {
   const pins = []
   for (const i of places.keys()) {
     if (team) break
+    if (south !== (places[i][6] === 'lanus')) continue
     const supply = places[i][6] === 'armerias'
-    if (!big && !supply && (i === 0 || i > 3)) continue
+    if (!south && !big && !supply && (i === 0 || i > 3)) continue
     let px = (places[i][2] - x) * s,
       pz = (places[i][3] - z) * s
     if (big && $('[data-to="' + i + '"]')?.hidden) continue
+    if (
+      !big &&
+      south &&
+      (Math.hypot(px, pz) > w / 2 - 12 || used.some(([u, v]) => Math.hypot(u - px, v - pz) < 29))
+    )
+      continue
+    if (!big && south) used.push([px, pz])
     if (!big && supply && Math.hypot(px, pz) > w / 2 - 10) continue
     if (big || supply) {
       // In the city-wide view many central stops share a few pixels.
@@ -216,7 +311,7 @@ export function mapDraw(canvas, p, big = false) {
       search: for (let ring = 0; ring < 8; ring++) {
         const count = Math.max(1, ring * 6)
         for (let j = 0; j < count; j++) {
-          const a = TAU * j / count
+          const a = (TAU * j) / count
           px = ox + Math.cos(a) * ring * 32
           pz = oz + Math.sin(a) * ring * 32
           if (Math.abs(px) > w / 2 - 16 || Math.abs(pz) > h / 2 - 16) continue
@@ -250,7 +345,7 @@ export function mapDraw(canvas, p, big = false) {
     c.fillStyle = '#141b20'
     c.font = 'bold 15px Arial'
     c.textAlign = 'center'
-    c.fillText(String(i + 1), px, pz + 6)
+    c.fillText(String(south ? puntosLanus.indexOf(places[i]) + 1 : i + 1), px, pz + 6)
   }
   if (!big && !p.drive)
     for (const car of vehicles) {
@@ -264,7 +359,7 @@ export function mapDraw(canvas, p, big = false) {
       c.fillRect(-3, -3, 6, 6)
       c.restore()
     }
-  marcadores(c, p, big, s, x, z)
+  if (!south) marcadores(c, p, big, s, x, z)
   if (p.incoming?.length) {
     c.save()
     const beat = (performance.now() % 1100) / 1100
@@ -272,13 +367,15 @@ export function mapDraw(canvas, p, big = false) {
     c.strokeStyle = '#ff9d65'
     c.lineWidth = 2
     for (const point of p.incoming) {
-      const px = (point.x-x)*s, pz = (point.z-z)*s
+      if (enLanus(point.z) !== south) continue
+      const px = (point.x - x) * s,
+        pz = (point.z - z) * s
       c.beginPath()
-      c.arc(px,pz,big ? 2.4 : 3.8,0,2*PI)
+      c.arc(px, pz, big ? 2.4 : 3.8, 0, 2 * PI)
       c.fill()
-      c.globalAlpha = (1-beat)*0.9
+      c.globalAlpha = (1 - beat) * 0.9
       c.beginPath()
-      c.arc(px,pz,4+8*beat,0,2*PI)
+      c.arc(px, pz, 4 + 8 * beat, 0, 2 * PI)
       c.stroke()
       c.globalAlpha = 1
     }
@@ -299,6 +396,19 @@ export function mapDraw(canvas, p, big = false) {
   c.stroke()
   c.fill()
   c.restore()
+  if (south && big) {
+    c.save()
+    const credit = '© OpenStreetMap contributors · openstreetmap.org/copyright'
+    c.font = '600 14px Arial'
+    const width = Math.min(w, c.measureText(credit).width + 32)
+    c.fillStyle = '#101b23e6'
+    c.fillRect(w - width, h - 25, width, 25)
+    c.fillStyle = '#e5edf2'
+    c.textAlign = 'right'
+    c.textBaseline = 'middle'
+    c.fillText(credit, w - 16, h - 12, width - 32)
+    c.restore()
+  }
   if (!big) {
     c.font = 'bold 19px Arial'
     c.fillStyle = '#fff'
@@ -320,13 +430,16 @@ export function drawUI(p, state, action, audio) {
   let { hour, rain, mode } = state,
     t = clock(hour),
     ic = rain > 0.4 ? 'rain' : hour < 6 || hour >= 19.5 ? 'moon' : 'sun'
-  let loc = p.ride
-    ? 'Mirador Obelisco'
-    : p.indoors
-      ? 'Pizzería Güerrín'
-      : Math.abs(p.x) < 45 && Math.abs(p.z) < 115
-        ? 'Plaza de la República'
-        : closest(p.x, p.z).road.name || 'Av. Corrientes'
+  const south = enLanus(p.z)
+  let loc = south
+    ? streetName(p.x, p.z)
+    : p.ride
+      ? 'Mirador Obelisco'
+      : p.indoors
+        ? 'Pizzería Güerrín'
+        : Math.abs(p.x) < 45 && Math.abs(p.z) < 115
+          ? 'Plaza de la República'
+          : closest(p.x, p.z).road.name || 'Av. Corrientes'
   if (
     !p.drive &&
     Math.abs(p.x + 0.026 * p.z) < 3.3 &&
@@ -335,12 +448,12 @@ export function drawUI(p, state, action, audio) {
     loc = 'Metrobús Obelisco ' + (p.z < 0 ? 'Norte' : 'Sur')
   if (loc === 'Av. Corrientes') loc = 'Avenida Corrientes'
   if (p.x < -196 && p.x > -310 && p.z < -144 && p.z > -509) loc = 'Plaza Lavalle'
-  const zone = zona(p.x, p.z)
+  const zone = south ? (lateral(p.x, p.z) < 0 ? 'Lanús Oeste' : 'Lanús Este') : zona(p.x, p.z)
   if (oldZone !== zone) {
     $('#zone').textContent = zone + '  /  BUENOS AIRES'
     oldZone = zone
   }
-  for (const b of barrios) if (b.contains(p.x, p.z)) loc = b.name
+  if (!south) for (const b of barrios) if (b.contains(p.x, p.z)) loc = b.name
   if (p.transit)
     loc =
       'Línea ' +
@@ -426,7 +539,8 @@ export function showSpeed(p) {
     ? '<strong>' +
       Math.round(Math.abs(p.speed) * 3.6) +
       '</strong> km/h · ' +
-      (p.bus ? 'Línea ' + p.car.line : models[p.model])
+      (p.bus ? 'Línea ' + p.car.line : models[p.model]) +
+      (salud(p.car) < 100 && !$('#hud').hasAttribute('data-z') ? ' · ' + Math.ceil(salud(p.car)) + '%' : '')
     : ''
   if (previousSpeed !== next) $('#speed').innerHTML = previousSpeed = next
 }

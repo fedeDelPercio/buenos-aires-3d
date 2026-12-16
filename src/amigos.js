@@ -1,3 +1,4 @@
+import { aplicarDesgaste, recientes } from './desgaste.js'
 import { bajasRecientes, aplicarBajas } from './reaccion.js'
 import { ciudadCompartida } from './sincronia.js'
 import { camera } from './engine.js'
@@ -290,6 +291,7 @@ export function multijugador({ state, p, toast, menu, fiesta, go, unlockAudio })
       }
       if (!targets.has(q.uid) && !first) log(q.name + ' se sumó')
       if (q.falls?.length) aplicarBajas(q.falls)
+      if (q.wear) aplicarDesgaste(q.wear, q.pulse?.z ? q.pulse.mission : '')
       q.color = tagColor(q.uid)
       targets.set(q.uid, q)
     }
@@ -323,6 +325,8 @@ export function multijugador({ state, p, toast, menu, fiesta, go, unlockAudio })
     Object.assign(q, {
       train: state.train,
       pulse: state.pulse,
+      roofId: p.roof?.netId,
+      wear: recientes(),
       theater: state.theater,
       name: name.value,
       avatar,

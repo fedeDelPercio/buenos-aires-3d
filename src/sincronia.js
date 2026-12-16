@@ -18,6 +18,7 @@ export function ciudadCompartida(p) {
     !o.remote &&
     !o.reserved &&
     !o.special &&
+    p.roof !== o &&
     p.transit?.o !== o &&
     p.change?.o !== o
   function pack() {

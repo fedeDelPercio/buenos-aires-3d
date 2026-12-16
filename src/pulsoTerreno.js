@@ -51,7 +51,7 @@ export function terrain(origin, dir, limit = 195) {
   surfaces ??= prepare()
   ray.set(origin, dir)
   let best = limit,
-    kind = '',
+    kind = '', vehicle = null,
     normal = V()
   function nearer(q) {
     if (!q) return false
@@ -81,6 +81,7 @@ export function terrain(origin, dir, limit = 195) {
       if (!(d > 0.05 && d < best)) continue
       best = d
       kind = 'metal'
+      vehicle = o
       const m = vehicleBox.min,
         M = vehicleBox.max
       if (Math.abs(point.y - M.y) < 0.001 || Math.abs(point.y - m.y) < 0.001) normal.set(0, 1, 0)
@@ -120,7 +121,7 @@ export function terrain(origin, dir, limit = 195) {
     }
   }
   if (normal.dot(dir) > 0) normal.negate()
-  return { dist: best, kind, normal }
+  return { dist: best, kind, normal, vehicle: kind==='metal' ? vehicle : null }
 }
 const tower = new T.Box3(new T.Vector3(-3.38, 0, -3.38), new T.Vector3(3.38, 64, 3.38))
 // Enemy visibility checks stay on the plaza. Short line segments only

@@ -90,6 +90,27 @@ const mirrors = [
 })
 let lastRear = -20,
   index = 0
+// The first wet frame used to compile all the reflected material variants
+// while the player was moving. Pre-link one representative of each world
+// material during loading. No geometry or textures are duplicated.
+export async function prepareWeather() {
+  const pass = new T.Group()
+  const seen = new Set()
+  scene.traverse(obj => {
+    const mat=obj.material
+    if(!mat?.isShaderMaterial || seen.has(mat) || (obj.layers.mask&3)===0) return
+    seen.add(mat)
+    pass.children.push(obj)
+  })
+  try {
+    renderer.setRenderTarget(water)
+    await renderer.compileAsync(pass,camera,scene)
+  } finally {
+    renderer.setRenderTarget(null)
+    pass.children.length=0
+  }
+  await renderer.compileAsync(scene,camera)
+}
 export function rearView(dash, p, economy = false) {
   const delta = u.time.value - lastRear
   const first = delta < 0 || delta > 0.48
@@ -457,7 +478,8 @@ void main(){
  vec3 light=mix(bounce,ambient,skyFill*.84+.16)
    +sunlight*lit*direct*day*(1.-overcast*.91);
  #if defined(ROAD) || defined(STONE) || defined(MARK) || defined(GRASS) || defined(MOBILE) || defined(PERSON) || defined(TREE)
- vec2 cityUV=P.xz/3328.+.5;
+ float streetSpan=P.z>3000.?768.:3328.;
+ vec2 cityUV=(P.xz-vec2(0.,P.z>3000.?3600.:0.))/streetSpan+.5;
  vec4 street=texture2D(streetLight,cityUV);
  float lamps=min(1.,night+gold*.19+overcast*.2);
  vec3 spill=(street.r*vec3(.65,.49,.29)+street.a*vec3(.72,.405,.167))*lamps;
@@ -681,7 +703,7 @@ void main(){
  #if defined(ROAD) || defined(STONE) || defined(MARK) || defined(GRASS)
  // The shadow canopy follows the sun as it arcs over 9 de Julio.
  vec2 shift=sun.xz*(6.5/max(.48,sun.y));
- float cover=texture2D(streetLight,cityUV+shift/3328.).b;
+ float cover=texture2D(streetLight,cityUV+shift/streetSpan).b;
  float dapple=texture2D(normalTex,P.xz*.29+vec2(.006,.003)*sin(time*1.9)).g;
  col*=1.-(street.g*.434+street.b*.139)*(1.-smoothstep(.0,.65,P.y));
  col*=1.-smoothstep(.0,.76,cover)*(.16+.35*smoothstep(.495,.58,dapple))*lit*day*(1.-overcast);
@@ -751,7 +773,9 @@ export function material(key) {
 let last = -1e4,
   sx = 0,
   sz = 0,
-  frame = 0
+  frame = 0,
+  lastCullingX = Infinity, lastCullingZ = Infinity, lastRange = 0,
+  wetFrame = -20
 export function render(hour, rain, time, cycle, economy = false) {
   let a = ((hour - 6) * PI) / 13.5,
     alt = Math.sin(a),
@@ -769,14 +793,23 @@ export function render(hour, rain, time, cycle, economy = false) {
     .lerp(new T.Vector3(0.55, 0.59, 0.643), rain)
     .lerp(new T.Vector3(0.078, 0.106, 0.19), 1 - day)
   let pos = camera.position
-  for (let [o, d] of groups) {
-    let c = o.geometry.boundingSphere
-    const dx = c.center.x - pos.x,
-      dz = c.center.z - pos.z
-    const range = (pos.y < 7 && (economy || lightProfile) ? Math.min(d, economy ? 240 : 325) : d) + c.radius
-    o.visible = dx * dx + dz * dz < range * range
+  // Batches have world-space bounding spheres. Their visibility depends on
+  // distance, not camera rotation. Keep a margin for steps between updates.
+  const limit = pos.y < 7 && (economy || lightProfile) ? (economy ? 225 : 315) : 480
+  if (limit !== lastRange || Math.abs(pos.x-lastCullingX)>4 || Math.abs(pos.z-lastCullingZ)>4) {
+    lastRange = limit
+    lastCullingX=pos.x
+    lastCullingZ=pos.z
+    for (let [o, d] of groups) {
+      const c = o.geometry.boundingSphere
+      const dx = c.center.x - pos.x,
+        dz = c.center.z - pos.z
+      const range = (limit<480 ? Math.min(limit,d) : d) + c.radius + 6
+      o.visible = dx * dx + dz * dz < range * range
+    }
   }
-  if (Math.abs(hour - last) > 0.22 || Math.hypot(pos.x - sx, pos.z - sz) > 53) {
+  const shadowUpdate = Math.abs(hour - last) > 0.22 || Math.hypot(pos.x - sx, pos.z - sz) > 53
+  if (shadowUpdate) {
     sx = pos.x
     sz = pos.z
     last = hour
@@ -794,8 +827,16 @@ export function render(hour, rain, time, cycle, economy = false) {
     renderer.setRenderTarget(null)
   }
   const inBus = u.busSpace.value.z !== 0 || u.busSpace.value.w !== 0
-  if (rain > 0.004 && pos.y > 0 && frame++ % (economy ? 5 : inBus || pos.y < 1.45 ? 3 : 2) === 0) {
+  // Stagger road reflections, shadow maps and the rear view on slow GPUs.
+  frame++
+  const interval = economy ? 5 : inBus || pos.y < 1.45 ? 3 : 2
+  const spare = !shadowUpdate && (lastRear < time - .001 || !economy)
+  if (rain > .004 && pos.y > 0 && frame-wetFrame >= interval &&
+      (spare || frame-wetFrame > interval+2)) {
+    wetFrame=frame
     mirror.copy(camera)
+    mirror.far=economy?140:340
+    mirror.updateProjectionMatrix()
     mirror.layers.set(0)
     mirror.layers.enable(1)
     mirror.position.y *= -1

@@ -387,5 +387,9 @@ export function vistaPulso() {
       renderer.info.autoReset = info
     }
   }
-  return { draw, reset, modelo, environment: materials.city }
+  function warm(slot) {
+    modelo(slot)
+    return renderer.compileAsync(layer,eye)
+  }
+  return { draw, reset, modelo, warm, environment: materials.city }
 }

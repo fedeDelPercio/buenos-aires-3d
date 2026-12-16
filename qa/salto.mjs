@@ -1,3 +1,4 @@
+import { descontar, iniciarGaraje } from '../src/desgaste.js'
 import assert from 'node:assert/strict'
 import { registerHooks } from 'node:module'
 import { jump, ground } from '../src/salto.js'
@@ -70,5 +71,22 @@ for (const hz of [32, 60, 120]) {
     for (let i = 0; i < hz * 2; i++) step(3.25, car.a - Math.PI / 2)
     assert(!p.jump && !p.roof && !p.airborne)
   }
+}
+// Start on a sedan. Crossing the gap at a walk should clear the bus edge.
+for(const hz of [32,60,120]){
+  iniciarGaraje({mission:'salto'})
+  const car={id:0,netId:12,x:-2.7,z:0,a:0}, bus={id:20,netId:13,x:0,z:0,a:0,bus:true}
+  vehicles.splice(0,vehicles.length,car,bus)
+  const p={x:car.x-.13,z:.01,roof:car,jump:1.5,airborne:false}
+  function step(speed=0){
+    ;[p.x,p.z]=onFoot(p.x+speed/hz,p.z,p.x,p.z,p,1/hz)
+  }
+  assert(jump(p))
+  for(let i=0;i<hz;i++)step(p.x<-.7?3.25:0)
+  assert.equal(p.roof,bus)
+  assert(p.jump>=3.2)
+  descontar(bus,100)
+  for(let i=0;i<hz;i++)step()
+  assert(!p.jump && !p.airborne && !p.roof)
 }
 console.log('OK · salto sin impulsos infinitos, techos, bajada y colectivo sólido a 32/60/120 Hz')

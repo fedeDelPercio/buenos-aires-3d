@@ -1,3 +1,6 @@
+import { setStreetLighting } from './iluminacion.js'
+import { incendio, limpiarIncendios } from './incendio.js'
+import { salud, destruido, siniestros } from './desgaste.js'
 import { inventario } from './mochila.js'
 import { armarPuestos, puestoCerca } from './armerias.js'
 import { defensa } from './pulso.js'
@@ -13,6 +16,8 @@ import { beginEvents, eventStep, eventPrompt, eventUse, festival, visitEvent, le
 import { reflectBus } from './salon.js'
 import { busAction, busAtDoor, busPrompt, signalStop, walkAisle, followBus, visitBus } from './viaje.js'
 import { eyeOffset, profile } from './dimensiones.js'
+import { enLanus, alturaLanus } from './lanusPlano.js'
+import { animarTren } from './lanusEstacion.js'
 import { jump, ground } from './salto.js'
 import { elevator, resetLift, liftAction, useLift, walkTower } from './ascensor.js'
 import { cockpit, instruments, cabinClip, cabinView } from './cabina.js'
@@ -48,6 +53,7 @@ import {
   textures,
   canvasTex,
   rearView,
+  prepareWeather,
 } from './engine.js'
 import { city, adUpdate, collide, closest } from './city.js'
 import { places as makePlaces, wave } from './places.js'
@@ -207,6 +213,10 @@ function respond() {
 }
 function setDestination(i) {
   if (!places[i]) return
+  if (pulso?.z.active && enLanus(places[i][3]) !== (pulso.z.status.map==='lanus')) {
+    toast('Terminá la partida o salí con Q para cambiar de mapa')
+    return
+  }
   ground(p)
   if (!pulso?.z.active && (places[i][6] !== 'armerias' || pulso?.defending)) pulso?.exit()
   online?.unride()
@@ -233,7 +243,8 @@ function setDestination(i) {
 function vehicleAction() {
   if (p.change || p.ride || p.indoors) return null
   if (p.drive) return p.car
-  return nearest(p)
+  const car = nearest(p)
+  return destruido(car) ? null : car
 }
 function faceEscape(car) {
   // Look out from the car, so holding W actually clears the encirclement.
@@ -259,6 +270,21 @@ function faceEscape(car) {
   Object.assign(p, { a: heading, look: 0, pitch: -0.08 })
 }
 function abandonWreck() {
+  if (p.bus || p.transit) {
+    const o = p.car || p.transit.o
+    Object.assign(o, {speed: 0, driven:false, occupied:false, parked:true})
+    Object.assign(p,{car:null,bus:false,transit:null,speed:0,drive:false,y:1.715})
+    driveCam=0
+    for(const side of [-1,1])for(let i=0;i<12;i++) {
+      const [x,z] = mount(o,2.11*side,4.84-i*.86)
+      if (!free(x,z,o)) continue
+      Object.assign(p,{x,z})
+      faceEscape(o)
+      return
+    }
+    ;[p.x,p.z] = mount(o,2.2,0)
+    return
+  }
   if (p.shared) {
     const car = p.shared.car
     online.unride()
@@ -343,7 +369,7 @@ function environment() {
   if (p.change) return ''
   const car = vehicleAction()
   if (p.drive) return Math.abs(p.speed) < 1.25 ? 'Bajar del auto' : ''
-  if (car) return 'Subir al ' + models[modelOf(car.id)]
+  if (car) return 'Subir al ' + models[modelOf(car.id)] + (salud(car)<100?' · '+ Math.ceil(salud(car))+'%':'')
   return guerrin()
 }
 function interact() {
@@ -431,6 +457,11 @@ function locomotion(dt) {
     if (p.drive) p.speed = p.car.speed = 0
     return 0
   }
+  if (!outbreak && !p.change && destruido(p.car || p.shared?.car || p.transit?.o)) {
+    cab.leave()
+    abandonWreck()
+    toast('Vehículo destruido')
+  }
   if (outbreak && pulso.z.status.wreckTime >= 1.6 && !p.change && (p.shared || p.drive)) abandonWreck()
   if (p.shared) {
     p.look = clamp(p.look + dt * 1.9 * (!!keys.ArrowLeft - !!keys.ArrowRight), -PI, PI)
@@ -476,7 +507,7 @@ function locomotion(dt) {
     const walking = !p.airborne && Math.hypot(dx, dz) > 0.1
     step += walking ? dt * (sprint ? 14 : 10) : 0
     p.y =
-      1.715 +
+      1.715 + alturaLanus(p.x,p.z) +
       ([186, 224, -183, -216].some((z) => Math.abs(p.x + 0.026 * z) < 3 && Math.abs(p.z - z) < 15.5)
         ? 0.39
         : 0) +
@@ -484,7 +515,7 @@ function locomotion(dt) {
     if (!pulso?.active && walking && p.pitch > 0.22) p.pitch = mix(p.pitch, 0.04, dt * 2.7)
     return walking ? (sprint ? 0.27 : 0.39) : 0
   }
-  if (cab.locked || (outbreak && !pulso.z.health(p.car))) {
+  if (cab.locked || destruido(p.car)) {
     p.speed = p.car.speed = 0
     return 0
   }
@@ -1031,6 +1062,7 @@ document.addEventListener('visibilitychange', () => {
   }, 250)
 })
 
+let garageMission = ''
 function frame(now) {
   if (pendingResize) {
     resize()
@@ -1081,7 +1113,7 @@ function frame(now) {
           : state.sky
     state.rain = mix(state.rain, target, Math.min(dt * 1.35, 1))
     if (Math.abs(state.rain - target) < 0.001) state.rain = target
-    if (state.time - adTime > 0.21) {
+    if (!enLanus(p.z) && state.time - adTime > 0.21) {
       adUpdate(state.time, fiesta.active ? fiesta.broadcast : null)
       adTime = state.time
     }
@@ -1119,16 +1151,24 @@ function frame(now) {
   state.outbreak = pulso.z.active
   eventStep(p, state, dt, paused || !!state.mode)
   cameraUpdate()
+  animarTren(state.time)
+  setStreetLighting(enLanus(p.z))
   pulso.tick(paused || state.mode ? 0 : dt, walk, keys, online?.active ? dt : 0)
   if (pulso.z.active && pulso.z.stopped && hands.carrying) hands.reset(true)
   $('#hud').toggleAttribute('data-food', pulso.z.active && hands.carrying)
   if (!pulso.active || hands.carrying) hands.lean()
   if (!pulso.active && !p.airborne && !p.jump) fiesta.lean()
   showSpeed(p)
+  if (garageMission !== pulso.z.status.mission) {
+    limpiarIncendios()
+    garageMission = pulso.z.status.mission
+  }
+  if (siniestros()) incendio(vehicles, p, paused || (state.mode && !online?.active) ? 0 : dt, salud)
   drawTraffic(p, p.drive && driveCam === 1)
-  effects(dt, indoors ? 0 : state.rain, p.indoors || !!p.ride)
+  const tunnel = alturaLanus(p.x,p.z)<-3.55
+  effects(dt, indoors || tunnel ? 0 : state.rain, p.indoors || !!p.ride || tunnel)
   const riding = p.shared || p.drive
-  const economy = state.quality === '.55' || (state.quality === 'auto' && state.scale < 0.81)
+  const economy = state.quality === '.55' || (state.quality === 'auto' && (state.scale < 0.81 || (state.fps > 0 && state.fps < 43)))
   if (dash.visible && Math.abs(p.look) < 1.87)
     rearView(dash, p.shared?.car || p, economy || (!!riding && state.fps < 45))
   reflectBus(
@@ -1136,7 +1176,7 @@ function frame(now) {
     p.bus && driveCam === 1 ? p.car : p.shared?.bus ? p.shared.car : p.transit?.o,
     state.time,
   )
-  render(indoors ? 13 : state.hour, indoors ? 0 : state.rain, state.time, state.cycle, economy)
+  render(indoors ? 13 : state.hour, indoors || tunnel ? 0 : state.rain, state.time, state.cycle, economy)
   online?.labels()
   if (pulso.active && !p.drive && !p.shared && !p.change && !hands.carrying) pulso.draw()
   else hands.draw(driveCam === 1)
@@ -1148,7 +1188,8 @@ function frame(now) {
     $('#eventUse').hidden = !act
     if (act && $('#eventUse span').textContent !== act) $('#eventUse span').textContent = act
     let near = 0
-    for (let o of vehicles) near = Math.max(near, clamp(1 - Math.hypot(o.x - p.x, o.z - p.z) / 28))
+    for (let o of vehicles) if (Math.abs(o.x-p.x)<28 && Math.abs(o.z-p.z)<28)
+      near = Math.max(near, clamp(1 - Math.hypot(o.x - p.x, o.z - p.z) / 28))
     encounters(p, walkers, state.time)
     audioStep(p, near, state.sky === 0 ? 0 : state.rain, state.time, walk)
     hudTime = now
@@ -1197,6 +1238,7 @@ export async function start() {
   finish()
   initFX()
   baseMap()
+  await prepareWeather()
   online = multijugador({ ...services, menu, fiesta, go: setDestination, unlockAudio })
   pulso = defensa({
     ...services,
@@ -1222,6 +1264,7 @@ export async function start() {
       p,
       pulso,
       vehicles,
+      salud,
       walkers,
       overlap,
       bodyGap,

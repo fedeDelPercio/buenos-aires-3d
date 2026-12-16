@@ -1,4 +1,6 @@
 import { RutasZ } from './rutasZ.js'
+import { hull } from './obstaculosZ.js'
+import { alturaLanus } from './lanusPlano.js'
 
 // Pure gameplay model. Only the host advances this clock and assigns bites.
 export const niveles = [
@@ -39,34 +41,6 @@ function rush(o, d, time) {
   return elapsed < 0.25 ? 0.28 : elapsed < 1.52 ? 1.66 : 1
 }
 
-// Vehicle axes follow mount() in the traffic simulation. All dimensions are
-// half extents, so short hatchbacks and long saloons make different contacts.
-function hull(o, car) {
-  const c = cos(car.a),
-    s = sin(car.a)
-  const x = o.x - car.x,
-    z = o.z - car.z
-  const u = x * c - z * s,
-    v = x * s + z * c
-  const a = abs(u) - car.width,
-    b = abs(v) - car.length
-  let nx = 0,
-    nz = 0,
-    gap
-  if (a > 0 && b > 0) {
-    gap = hypot(a, b)
-    nx = (u < 0 ? -a : a) / gap
-    nz = (v < 0 ? -b : b) / gap
-  } else if (a > b) {
-    gap = a
-    nx = u < 0 ? -1 : 1
-  } else {
-    gap = b
-    nz = v < 0 ? -1 : 1
-  }
-  return { gap, u, v, nx: nx * c + nz * s, nz: nz * c - nx * s }
-}
-
 // Remote drivers can move several metres between snapshots. Sweep their last
 // short segment so that a fast pass can't tunnel between two simulation steps.
 function swept(o, car, old) {
@@ -98,19 +72,20 @@ export function intersectZ(from, ray, list, far) {
     if (o.dead || abs(o.x - from.x) > far + 1 || abs(o.z - from.z) > far + 1) continue
     const lunge = sin(PI * o.bite ** 1.35) ** 2
     const scale = o.kind === TRAPITO ? escalaTrapito : 1
+    const floor = alturaLanus(o.x, o.z)
     const reach = (0.1 + 0.3 * lunge) * scale
     const top = ellipsoid(
       from,
       ray,
       o.x + sin(o.a) * reach,
-      (1.62 - 0.13 * lunge) * scale,
+      floor + (1.62 - 0.13 * lunge) * scale,
       o.z + cos(o.a) * reach,
       0.176 * scale,
       0.198 * scale,
     )
     const body = min(
-      ellipsoid(from, ray, o.x, 1.107 * scale, o.z, (o.kind >= 2 ? 0.339 : 0.292) * scale, 0.367 * scale),
-      ellipsoid(from, ray, o.x, 0.49 * scale, o.z, 0.229 * scale, 0.51 * scale),
+      ellipsoid(from, ray, o.x, floor + 1.107 * scale, o.z, (o.kind >= 2 ? 0.339 : 0.292) * scale, 0.367 * scale),
+      ellipsoid(from, ray, o.x, floor + 0.49 * scale, o.z, 0.229 * scale, 0.51 * scale),
     )
     const d = min(top, body)
     if (d < far) {
@@ -129,12 +104,12 @@ export function withinReach(a, b, libre) {
   return true
 }
 export class Horda {
-  constructor(level, { slide = free, libre = inside, carHit = () => {}, rng = Math.random } = {}) {
+  constructor(level, { slide = free, libre = inside, dynamic, carHit = () => {}, rng = Math.random } = {}) {
     this.level = level
     this.d = niveles[level - 1]
     this.slide = slide
     this.libre = libre
-    this.routes = new RutasZ(libre, slide)
+    this.routes = new RutasZ(libre, slide, dynamic)
     this.carHit = carHit
     this.cars = new Map()
     this.assault = new Map()
@@ -258,7 +233,7 @@ export class Horda {
       if (abs(z + 49) < 1.5 && x > -3 && x < 9) continue
       if (!this.libre(x, z)) continue
       const [X, Z] = this.slide(x, z, 0.38)
-      if (hypot(X - x, Z - z) > 0.9 || !this.libre(X, Z)) continue
+      if (hypot(X - x, Z - z) > 0.9 || !this.routes.clear(X, Z)) continue
       if (returning && !this.unseen(X, Z)) continue
       let room = 31
       for (const p of this.alive) room = min(room, hypot(X - p.x, Z - p.z))
@@ -304,6 +279,7 @@ export class Horda {
       ;[x, z] = location
     }
     ;[x, z] = this.slide(x, z, 0.38)
+    if (!this.routes.clear(x, z)) return null
     return { x, z, prey: prey?.civilId }
   }
   preview(civilians) {
@@ -334,7 +310,7 @@ export class Horda {
   }
   spawn(civilians) {
     const next = this.incoming.shift()
-    if (!next) {
+    if (!next || !this.routes.clear(next.x, next.z, 0.325)) {
       this.delta = 0.12
       return
     }
@@ -426,8 +402,7 @@ export class Horda {
         return true
       }
       if (gap.gap < 0.32) {
-        o.x += (0.32 - gap.gap) * gap.nx
-        o.z += (0.32 - gap.gap) * gap.nz
+        ;[o.x, o.z] = this.routes.move(o, o.x + (0.325 - gap.gap) * gap.nx, o.z + (0.325 - gap.gap) * gap.nz)
       }
     }
     return false
@@ -451,14 +426,27 @@ export class Horda {
       x = p.x + 0.66 * sin(a)
       z = p.z + 0.66 * cos(a)
     }
-    return this.slide(x, z, 0.325)
+    return this.routes.move(o, x, z)
+  }
+  reachable(o, target, contact) {
+    if (!contact) return this.routes.segment(o.x, o.z, target.x, target.z)
+    // Stop at the nearest panel, never trace through the vehicle's centre.
+    const d = max(0, contact.gap - 0.08)
+    return this.routes.segment(o.x, o.z, o.x - contact.nx * d, o.z - contact.nz * d)
+  }
+  canBite(o, player) {
+    if (!player.car) return distance(o, player) < 1.47 && this.reachable(o, player)
+    if (!player.car.roof || player.car.hp > 0) return false
+    const contact = hull(o, player.car)
+    return contact.gap < 1.04 && this.reachable(o, player, contact)
   }
   strike(o, dt) {
     const before = o.bite
     const vehicle = o.carId != null
     const car = vehicle && this.cars.get(o.carId)
     const contact = car && hull(o, car)
-    if (vehicle && (!car || car.hp <= 0 || contact.gap > 1.04 || abs(car.speed) >= impactSpeed)) {
+    if (vehicle && (!car || car.hp <= 0 || contact.gap > 1.04 || abs(car.speed) >= impactSpeed ||
+        !this.reachable(o, car, contact))) {
       o.bite = 0
       o.carId = null
       o.rest = 0.2
@@ -475,7 +463,7 @@ export class Horda {
         this.carHit(car, Math.round(amount * (o.kind === TRAPITO ? 2.5 : 1)), 'attack', o)
       } else if (!o.victim) {
         const player = this.alive.find((v) => v.uid === o.attacking)
-        if (player && !player.car && player.bites < 3 && !player.safe && distance(o, player) < 1.47) {
+        if (player && player.bites < 3 && !player.safe && this.canBite(o, player)) {
           player.bites++
           player.safe = this.d.grace
           player.from = o
@@ -604,10 +592,11 @@ export class Horda {
       const contact = car && hull(o, car)
       const d = (car ? contact.gap : distance(target, o)) || 0.01
       const facing = car ? atan2(-contact.nx, -contact.nz) : atan2(target.x - o.x, target.z - o.z)
+      const brokenRoof = car?.roof && car.hp <= 0
       const near = car
-        ? d < 0.67 && abs(car.speed) < impactSpeed && car.hp > 0
+        ? d < 0.67 && abs(car.speed) < impactSpeed && (car.hp > 0 || (brokenRoof && target.safe <= 0.15))
         : d < (prey ? 0.89 : o.kind === TRAPITO ? 1.22 : 1.07) && (prey || target.safe <= 0.15)
-      const blocked = !car && d < 1.45 && !this.routes.clear((o.x + target.x) / 2, (o.z + target.z) / 2, 0.14)
+      const blocked = d < 1.45 && !this.reachable(o, target, contact)
       if (near && !blocked && !o.rest) {
         ;[o.x, o.z] = this.separate(o.x, o.z, o)
         o.bite = 0.001
@@ -620,14 +609,14 @@ export class Horda {
         if (prey) {
           o.victim = prey.civilId
           held.add(o.victim)
-        } else if (car) o.carId = car.netId
+        } else if (car && !brokenRoof) o.carId = car.netId
         else o.attacking = target.uid
         continue
       }
       const node = d > (car ? 0.68 : 1.06) || blocked ? this.routes.steer(o, target, this.time) : target
       let dx = node.x - o.x,
         dz = node.z - o.z
-      if (car && d < 2.6 && node === target) {
+      if (car && !blocked && d < 2.6 && node === target) {
         // Crowd along the sides instead of converging on the centre of the roof.
         dx = -contact.nx
         dz = -contact.nz

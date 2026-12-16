@@ -1,3 +1,4 @@
+import { alturaLanus } from './lanusPlano.js'
 import { T, scene, camera, clamp } from './engine.js'
 import { equipos, intersectDrone } from './pulsoSim.js'
 import { cue } from './pulsoEfectos.js'
@@ -54,7 +55,7 @@ export function arcade({ z, swarm, effects, score }) {
     const picked = []
     for (const q of z.active ? z.list : swarm.targets) {
       if (q.dead || q.hp <= 0) continue
-      const d = v(q.x, z.active ? 1.24 : q.y, q.z).sub(point)
+      const d = v(q.x, z.active ? alturaLanus(q.x,q.z)+1.24 : q.y, q.z).sub(point)
       const dist = d.length()
       if (dist > reach || dist < 0.001) continue
       d.normalize()

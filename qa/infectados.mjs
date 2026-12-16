@@ -21,6 +21,11 @@ stub.deregister()
 const h = infectados()
 h.tick(0, [])
 assert.equal(scene.children.length, 0)
+const layers=h.warm()
+assert.equal(h.warm(), layers)
+assert.equal(scene.children.length, 3)
+h.clear()
+assert(scene.children.every(mesh=>!mesh.visible))
 const mobs = Array.from({ length: 48 }, (_, i) => ({
   id: i + 1,
   x: i % 8,
@@ -51,7 +56,10 @@ const before = phase()
 h.tick(0, mobs)
 assert.equal(before, phase())
 h.tick(0.1, mobs)
-assert.notEqual(before, phase())
+assert.equal(before, phase(), 'Un zombi detenido conserva el paso aunque pase el tiempo')
+mobs[0].x += 0.11
+h.tick(0.1, mobs)
+assert.notEqual(before, phase(), 'Un desplazamiento real debe mover las piernas')
 const start = performance.now()
 for (let i = 0; i < 1000; i++) h.tick(1 / 60, mobs)
 const ms = (performance.now() - start) / 1000

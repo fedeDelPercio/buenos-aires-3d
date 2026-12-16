@@ -1,9 +1,10 @@
+import { descontar } from './desgaste.js'
 import { arcade } from './pulsoArcade.js'
 import { gestosArcade } from './gestosArcade.js'
 import { brote } from './brote.js'
 import { intersectCivil, alertar, derribar } from './reaccion.js'
 import { selector } from './elegir.js'
-import { T, camera, clamp, u } from './engine.js'
+import { T, camera, clamp, u, renderer, scene } from './engine.js'
 import { Ciclo, equipos, intersectDrone } from './pulsoSim.js'
 import { terrain, blocked } from './pulsoTerreno.js'
 import { efectosPulso, cue } from './pulsoEfectos.js'
@@ -103,6 +104,7 @@ export function defensa({ p, state, hands, go, toast, unlockAudio, allowed, menu
     menu('equipo')
     picker(rig, sim.pending, canEquip(), active || prepared, isLive(game.stage))
   }
+  const fists = equipos.findIndex(e => e.kind === 'punch')
   function choose(slot) {
     if (!equipos[slot]) return
     unlockAudio()
@@ -138,6 +140,14 @@ export function defensa({ p, state, hands, go, toast, unlockAudio, allowed, menu
     exit,
     allowed,
     unlockAudio,
+    preload(layers) {
+      rig ??= vistaPulso()
+      const group = new T.Group()
+      group.children.push(...layers)
+      Promise.all([rig.warm(sim.pending), renderer.compileAsync(group, camera, scene)])
+        .catch(error => console.warn('Precarga del lobby', error))
+        .finally(() => { group.children.length = 0 })
+    },
     prepare() {
       // Let players bring one purchase from a kiosk or restaurant into a round.
       hands.reset()
@@ -296,7 +306,8 @@ export function defensa({ p, state, hands, go, toast, unlockAudio, allowed, menu
       return true
     }
     if (/^Digit[1-6]$/.test(k)) {
-      choose(Number(k.at(-1)) - 1)
+      const slot = Number(k.at(-1)) - 1
+      choose((active || prepared) && sim.pending === slot ? fists : slot)
       return true
     }
     if (!active) return false
@@ -322,6 +333,9 @@ export function defensa({ p, state, hands, go, toast, unlockAudio, allowed, menu
     return false
   }
   function press(button, down) {
+    // In first person an empty-handed click uses fists. The first click
+    // that captures the pointer or consumes a purchase stays a UI action.
+    if (!active && down && button===0 && document.pointerLockElement && allowed() && canEquip() && !hands.carrying) choose(fists)
     if (
       !active ||
       (z.active && (z.stopped || p.drive || p.change || p.shared || hands.carrying || z.status.rescue))
@@ -425,6 +439,7 @@ export function defensa({ p, state, hands, go, toast, unlockAudio, allowed, menu
         effects().beam(muzzle, point, gun.color, 'civil', null, !!j)
         continue
       }
+      if (wall.vehicle) descontar(wall.vehicle, (wall.vehicle.bus ? 3.1 : 5.3) / gun.count)
       if (target && !wall.kind && z.active) {
         damageZ.set(target.id, head || damageZ.get(target.id) || false)
         wall.kind = 'civil'

@@ -1,5 +1,6 @@
 import { Vector3 } from 'three'
 import { position as mapPosition } from './equipoMapa.js'
+import { enLanus } from './lanusPlano.js'
 
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v))
 
@@ -58,6 +59,7 @@ export function marcasEquipo(container, camera) {
   }
   function draw(p, state) {
     const peers = p.mapFriends || []
+    const south = enLanus(mapPosition(p, state.space, state.train).z)
     const width = innerWidth,
       height = innerHeight
     const used = []
@@ -79,6 +81,7 @@ export function marcasEquipo(container, camera) {
       const down = q.pulse?.out && state.pulse?.z && q.pulse.mission === state.pulse.mission
       const target = otherRoom ? mapPosition(q, q.space, q.train) : q
       el.hidden =
+        south !== enLanus(target.z) ||
         !!q.rideId ||
         p.shared?.uid === q.uid ||
         (otherRoom && (state.space !== 'calle' || target === q)) ||

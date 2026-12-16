@@ -1,8 +1,11 @@
+import { desbloqueado, ganarCapital, via, rumbo, alturaLanus } from './lanusPlano.js'
 import { camera, u } from './engine.js'
 import { collide, sueloLibre } from './city.js'
 import { autosDelBrote } from './traffic.js'
 import { garajeZ } from './cochesZ.js'
-import { bodyGap, vehicles } from './mobility.js'
+import { vehicles } from './mobility.js'
+import { ObstaculosZ } from './obstaculosZ.js'
+import { RutasZ } from './rutasZ.js'
 import { Horda, intersectZ, niveles, withinReach, rescueSeconds } from './horda.js'
 import { infectados } from './infectados.js'
 import { victimas } from './victimas.js'
@@ -14,6 +17,8 @@ const { sin, cos, min, max, round, abs, hypot, atan2 } = Math
 const live = (s) => s === 'fight' || s === 'count'
 const blank = () => ({
   mission: '',
+  map: 'capital',
+  previous: '',
   leader: '',
   stage: 'free',
   level: 1,
@@ -39,20 +44,10 @@ const blank = () => ({
   aid: [],
   progress: 0,
 })
-const point = (o) => ({ x: o.x, y: 1.5, z: o.z })
-const nearby = []
-function slide(x, z, r) {
-  for (const o of nearby) {
-    if (abs(x - o.x) > 7 || abs(z - o.z) > 7) continue
-    const d = bodyGap(o, x, z)
-    if (d >= r) continue
-    const a = atan2(bodyGap(o, x + 0.01, z) - d, bodyGap(o, x, z + 0.01) - d)
-    x += (r - d) * sin(a)
-    z += (r - d) * cos(a)
-  }
-  return collide(x, z, r)
-}
-export function brote({ p, state, sim, toast, menu, prepare, exit, hurt, hit, unlockAudio, allowed }) {
+const point = (o) => ({ x: o.x, y: 1.5 + alturaLanus(o.x, o.z), z: o.z })
+export function brote({ p, state, sim, toast, menu, prepare, preload, exit, hurt, hit, unlockAudio, allowed }) {
+  const traffic = new ObstaculosZ(collide)
+  const guestRoutes = new RutasZ(sueloLibre, traffic.slide, traffic.clear)
   const s = blank(),
     garage = garajeZ(),
     people = victimas(),
@@ -92,39 +87,68 @@ export function brote({ p, state, sim, toast, menu, prepare, exit, hurt, hit, un
     u.outbreak.value = 0
     hud.hide()
   }
-  function start(level, peer) {
+  function start(level, peer, mapId = 'capital', previous = '') {
     if (!allowed() && state.mode !== 'brote') return
     if (peer && !invitations().some(q=>q.uid===peer.uid && q.pulse.mission===peer.pulse.mission)) return
     unlockAudio()
     const r = peer?.pulse
+    const map = (r?.map || mapId) === 'lanus' ? 'lanus' : 'capital'
     level = r?.level || level
     if (!niveles[level - 1]) return
     prepare()
     local = state.uid || 'solo'
     Object.assign(s, {
-      level,
+      level, map, previous,
       mission: r?.mission || Math.random().toString(36).slice(2, 12),
       leader: peer?.uid || '',
       stage: 'count',
       timer: 4,
     })
+    garage.start(s)
     const shift = peer ? 1.6 + (parseInt(local.slice(-2), 16) % 6) * 1.16 : 0
-    Object.assign(p, { x: 9 - shift, z: -81, a: -0.099 + shift * 0.038, pitch: -0.032 })
+    if (map === 'lanus') {
+      const [x,z] = via(-44, -12 + shift)
+      Object.assign(p, {x,z,a:rumbo - shift*.032,pitch:.045})
+    } else Object.assign(p, { x: 9 - shift, z: -81, a: -0.099 + shift * 0.038, pitch: -0.032 })
     autosDelBrote(true)
-    if (!peer) model = new Horda(level, { slide, libre: sueloLibre, carHit: garage.carHit })
+    if (!peer) model = new Horda(level, {
+      slide: traffic.slide, dynamic: traffic.clear, libre: sueloLibre, carHit: garage.carHit,
+    })
     art ??= infectados()
     brief = s.mission
     hud.show()
     cue('alarm')
   }
-  const hud = panelZ({ menu, start, exit, invite: invitations, nombre, state, open: () => open() })
+  function nextMap() {
+    if (!s.leader && ganarCapital(s)) start(s.level, null, 'lanus', s.mission)
+  }
+  const hud = panelZ({ menu, start, exit, invite: invitations, nombre, state, unlocked: desbloqueado, nextMap, open: () => open() })
   function open() {
     if (!allowed()) return
     unlockAudio()
     hud.open(s)
+    // Build the skin and compile its material once while the player is
+    // choosing the session, before the first group enters the scene.
+    if (!art) {
+      art = infectados()
+      const layers = art.warm()
+      art.clear()
+      preload?.(layers)
+    }
   }
   function watch() {
-    const [q] = invitations()
+    const offers = invitations()
+    const [q] = offers
+    // A new Lanús mission can explicitly continue the old Capital party.
+    // No unrelated room or ordinary replay may move a player automatically.
+    if (s.leader && s.map === 'capital' && s.wave === 5 && (s.stage==='fight' || s.stage==='won')) {
+      const next = offers.find(v=>v.uid===s.leader && v.pulse.map==='lanus' && v.pulse.previous===s.mission)
+      if (next && (allowed() || state.mode==='brote')) {
+        ganarCapital({...s,stage:'won'})
+        start(next.pulse.level,next)
+        return
+      }
+    }
     if (!s.mission && q && brief !== q.pulse.mission) {
       brief = q.pulse.mission
       toast(q.name + ' juega a Zombis · Z para sumarte')
@@ -176,15 +200,7 @@ export function brote({ p, state, sim, toast, menu, prepare, exit, hurt, hit, un
     restore(model.team.get(local), s.meals)
     for (const q of roster) restore(model.team.get(q.uid), q.pulse.meals)
     for (const q of roster) model.receive(q.uid, q.pulse.hits || [])
-    nearby.length = 0
-    for (const v of vehicles) {
-      if (players.some((q) => q.car?.netId === v.netId && q.car)) continue
-      if (
-        players.some((q) => abs(v.x - q.x) < 75 && abs(v.z - q.z) < 75) ||
-        actors.some((o) => abs(v.x - o.x) < 10 && abs(v.z - o.z) < 10)
-      )
-        nearby.push(v)
-    }
+    traffic.update(vehicles, players, actors)
     const targets = people.targets(players)
     const steps = Math.ceil(dt / 0.032)
     for (let i = 0; i < steps; i++) model.advance(dt / steps, players, targets)
@@ -266,11 +282,12 @@ export function brote({ p, state, sim, toast, menu, prepare, exit, hurt, hit, un
       s.message = 'Esperando al anfitrión…'
       s.messageTime = 0.45
     }
+    traffic.update(vehicles, [], actors)
     for (const o of actors) {
       const k = o.travel > dt ? dt / o.travel : 1
       o.travel = max(0, o.travel - dt)
-      o.x += (o.X - o.x) * k
-      o.z += (o.Z - o.z) * k
+      const x = o.x + (o.X - o.x) * k, z = o.z + (o.Z - o.z) * k
+      ;[o.x, o.z] = o.dead ? [x, z] : guestRoutes.move(o, x, z)
       o.a += atan2(sin(o.A - o.a), cos(o.A - o.a)) * k
     }
     return true
@@ -340,6 +357,7 @@ export function brote({ p, state, sim, toast, menu, prepare, exit, hurt, hit, un
       }
       if (s.stage === 'fight' && stage === 'count') cue('alarm')
       if (!live(s.stage)) {
+        ganarCapital(s)
         document.exitPointerLock?.()
         sim.release()
         cue(s.stage)
@@ -380,7 +398,7 @@ export function brote({ p, state, sim, toast, menu, prepare, exit, hurt, hit, un
     hud.update(s, actors, p, dt)
   }
   function send(q) {
-    Object.assign(q, { z: true, mission: s.mission, level: s.level, out: s.out })
+    Object.assign(q, { z: true, mission: s.mission, map: s.map, previous:s.previous, level: s.level, out: s.out })
     if (s.leader) {
       q.hits = Array.from(hits.values())
       q.meals = s.meals
