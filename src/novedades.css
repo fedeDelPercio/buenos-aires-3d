@@ -1,0 +1,503 @@
+#saldo {
+  position: absolute;
+  top: calc(var(--edge) + 56px);
+  left: var(--edge);
+  padding: 5px 10px;
+  border-radius: 12px;
+  font-size: 12px;
+  background: var(--bg);
+  color: #fff;
+  letter-spacing: 0.2px;
+  font-variant-numeric: tabular-nums;
+}
+#saldo i:not(:empty) {
+  margin-left: 12px;
+  font-style: normal;
+}
+#menu #dest,
+#menu #listaEquipo {
+  overflow-y: auto;
+  max-height: min(56vh, 482px);
+  min-width: 0;
+  padding-right: 6px;
+  scrollbar-color: #536477 #17212c;
+  touch-action: pan-y;
+}
+#dest button {
+  flex-shrink: 0;
+}
+#dest [data-group="armerias"] .pinNumero {
+  border-radius: 7px;
+  background: #76e6ff;
+}
+#filtros [data-cat="armerias"]:not(.chosen) {
+  color: #76e6ff;
+}
+#filtros [data-cat="armerias"].chosen {
+  background: #76e6ff;
+}
+.pinNumero,
+#listaEquipo i {
+  display: grid;
+  place-items: center;
+  font:
+    700 12px Inter,
+    Arial,
+    sans-serif;
+  width: 25px;
+  height: 25px;
+  border-radius: 50%;
+  color: #161d24;
+  background: var(--accent);
+  flex-shrink: 0;
+}
+#listaEquipo > div {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border-bottom: 1px solid #ffffff17;
+  padding: 12px 4px;
+}
+#listaEquipo span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+#listaEquipo small {
+  margin-top: 3px;
+  font-size: 12px;
+}
+#listaEquipo strong {
+  margin-left: auto;
+  white-space: nowrap;
+  color: #dbe6ed;
+  font:
+    600 12px Inter,
+    Arial,
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+#menu #big {
+  display: block;
+  min-width: 0;
+  max-height: min(60dvh, 465px);
+  object-fit: contain;
+}
+#filtros,
+.extra,
+#trucos div {
+  display: flex;
+  gap: 8px;
+}
+#filtros {
+  grid-column: 1 / -1;
+  flex-wrap: wrap;
+}
+#filtros button,
+.extra button,
+#amigos button {
+  font-weight: 600;
+  background: #ffffff10;
+  padding: 10px 14px;
+  border-radius: 10px;
+  font-size: 13px;
+}
+#filtros button.chosen,
+#trucos button,
+#amigos .primary {
+  color: #0c1821;
+  background: var(--accent);
+  font-weight: 700;
+}
+.extra button {
+  flex: 1;
+  gap: 7px;
+}
+.extra svg {
+  flex-shrink: 0;
+  color: var(--accent);
+}
+#trucos input,
+#amigos input {
+  background: #080f18;
+  border: 1px solid #778294;
+  color: #fff;
+  font-size: 17px;
+  padding: 12px 15px;
+  user-select: text;
+  min-width: 0;
+  flex: 1;
+  border-radius: 10px;
+  cursor: text;
+  outline: none;
+}
+#trucos input:focus,
+#amigos input:focus {
+  border-color: var(--accent);
+}
+#trucos div {
+  margin-top: 10px;
+}
+#trucos button {
+  padding: 0 17px;
+  border-radius: 10px;
+}
+#codeStatus,
+#amigos p {
+  color: #bdc9d2;
+  margin: 14px 0 0;
+  line-height: 1.6;
+}
+#hud[data-local='yes']:not([data-map-team]) #radar {
+  display: none;
+}
+@media (max-width: 800px), (pointer: coarse) {
+  #hud[data-pulso][data-map-team] #radar,
+  #hud[data-pulso][data-z] #radar {
+    display: flex;
+    width: 88px;
+  }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  #hud[data-pulso][data-map-team] #radar,
+  #hud[data-pulso][data-z] #radar {
+    left: 184px;
+    bottom: 15px;
+    width: 74px;
+  }
+}
+@media (max-width: 800px) {
+  #saldo {
+    top: calc(var(--edge) + 43px);
+    font-size: 11px;
+  }
+  #menu #dest,
+  #menu #listaEquipo {
+    max-height: 32dvh;
+  }
+  #menu #mapPanel {
+    gap: 10px;
+  }
+  #menu #big {
+    max-height: 37dvh;
+  }
+  #menu #filtros {
+    gap: 4px;
+  }
+  #filtros button {
+    padding: 9px 8px;
+    font-size: 11px;
+  }
+  .extra button {
+    padding: 8px;
+    font-size: 11px;
+  }
+  #hud[data-local='yes'] #interact {
+    max-width: 80vw;
+    white-space: normal;
+  }
+}
+@media (max-width: 800px) and (orientation: landscape) {
+  #menu #mapPanel {
+    grid-template-columns: 1fr 1fr;
+  }
+  #menu #dest,
+  #menu #listaEquipo,
+  #menu #big {
+    max-height: 55dvh;
+  }
+}
+@media (max-width: 570px) {
+  #hud .loc {
+    max-width: 36vw;
+  }
+  #hud .loc span {
+    display: none;
+  }
+  #hud .loc strong {
+    font-size: 12px;
+  }
+  #hud .tools {
+    gap: 2px;
+  }
+  #hud .tools .tool,
+  #hud #street {
+    min-width: 27px;
+    width: 27px;
+  }
+  #hud #clock {
+    font-size: 10px;
+    padding: 0 6px;
+    gap: 3px;
+  }
+}
+
+#final {
+  position: absolute;
+  top: calc(var(--edge) + 66px);
+  left: 50%;
+  transform: translateX(-50%);
+  text-align: center;
+  background: linear-gradient(120deg, #071b35ed, #0c395de8);
+  box-shadow: 0 10px 34px #050c1d36;
+  border-radius: 10px;
+  padding: 10px 24px;
+  border-bottom: 3px solid #65c8f2;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+#final span {
+  display: block;
+  color: #ffe077;
+  font-size: 12px;
+  letter-spacing: 2px;
+  font-weight: 700;
+}
+#final strong {
+  display: block;
+  margin-top: 3px;
+  font-size: clamp(16px, 2vw, 27px);
+  letter-spacing: -0.04em;
+}
+#hud:has(#final:not([hidden])) #linea {
+  top: 31%;
+}
+#hud:has(#final:not([hidden])) #notice {
+  top: 43%;
+}
+#amigos {
+  width: 100%;
+}
+@media (max-height: 610px) {
+  #menu section:has(#amigos:not([hidden])) {
+    padding: 14px 18px;
+  }
+  #menu:has(#amigos:not([hidden])) .head {
+    margin-bottom: 6px;
+  }
+  #menu #amigos label {
+    margin: 7px 0 6px;
+    font-size: 13px;
+  }
+  #menu #amigos p {
+    margin-top: 8px;
+    font-size: 12px;
+  }
+  #menu #socios {
+    margin: 7px 0;
+  }
+  #menu #amigos #salirSala {
+    margin-top: 8px;
+  }
+  #menu #amigos #conexion {
+    display: inline-block;
+    margin: 5px;
+    font-size: 12px;
+  }
+  #menu #amigos input {
+    padding: 8px 12px;
+    font-size: 14px;
+  }
+}
+#amigos label {
+  display: block;
+  font-size: 14px;
+  color: #cdd5dd;
+  font-weight: 600;
+  margin: 20px 0 9px;
+}
+#amigos a {
+  color: var(--accent);
+}
+#amigos input {
+  width: 0;
+  font-size: 15px;
+}
+#amigos button:hover {
+  box-shadow: inset 0 0 0 2px #fff7;
+}
+#amigos #salirSala {
+  margin-top: 15px;
+  color: #ffad99;
+}
+#amigos #conexion {
+  display: block;
+  margin-top: 14px;
+  color: #69e5ca;
+}
+.roomRow,
+#socios > div {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+#socios {
+  margin: 18px 0;
+  max-height: 27vh;
+  overflow: auto;
+}
+#socios i {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  flex: none;
+}
+#socios b {
+  overflow-wrap: anywhere;
+}
+#socios small {
+  flex: 1;
+  color: #b9c4cf;
+}
+#socios > div {
+  border-top: 1px solid #ffffff1c;
+  padding: 9px 0;
+  min-height: 46px;
+  font-size: 14px;
+}
+#socios button {
+  padding: 6px 9px;
+  max-width: 43%;
+  overflow-wrap: anywhere;
+}
+#grupo,
+#mensajes,
+#etiquetas span {
+  position: absolute;
+  left: var(--edge);
+  font-weight: 600;
+  font-size: 13px;
+  pointer-events: none;
+}
+#grupo {
+  top: calc(var(--edge) + 89px);
+  background: #08291fe6;
+  padding: 6px 10px;
+  color: #92f2d8;
+  border-radius: 10px;
+}
+#mensajes {
+  top: calc(var(--edge) + 125px);
+  width: min(320px, 42vw);
+}
+#mensajes div {
+  background: #0a1422e6;
+  padding: 7px 10px;
+  width: fit-content;
+  margin-bottom: 5px;
+  overflow-wrap: anywhere;
+  border-radius: 10px;
+}
+#etiquetas {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+#etiquetas span {
+  left: 0;
+  top: 0;
+  will-change: transform;
+}
+#etiquetas svg {
+  position: absolute;
+  width: 23px;
+  height: 20px;
+  top: -10px;
+  left: -11.5px;
+  filter: drop-shadow(0 1px 2px #0009);
+}
+#etiquetas b {
+  position: absolute;
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  width: max-content;
+  max-width: 140px;
+  padding: 4px 9px;
+  border-radius: 8px;
+  background: #09121de6;
+  white-space: nowrap;
+  box-shadow:
+    inset 0 0 0 1px #ffffff2b,
+    0 2px 5px #0004;
+  top: -12px;
+  transform: translate(calc(-50% + var(--slide, 0px)), -100%);
+}
+#etiquetas i {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-style: normal;
+}
+#etiquetas small {
+  color: white;
+  flex: none;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+#etiquetas [data-edge='left'] b,
+#etiquetas [data-edge='right'] b {
+  top: 0;
+  transform: translateY(-50%);
+}
+#etiquetas [data-edge='left'] b {
+  left: 14px;
+}
+#etiquetas [data-edge='right'] b {
+  right: 14px;
+}
+#etiquetas [data-edge='top'] b {
+  top: 13px;
+  transform: translateX(calc(-50% + var(--slide, 0px)));
+}
+#etiquetas .solo b,
+#etiquetas small:empty {
+  display: none;
+}
+@media (max-width: 600px) {
+  #etiquetas b {
+    font-size: 11px;
+    max-width: 112px;
+    gap: 4px;
+    padding: 4px 7px;
+  }
+  #etiquetas small {
+    font-size: 10px;
+  }
+}
+#online.enSala {
+  color: #79ffdf;
+  box-shadow: 0 0 0 1px #79ffdf;
+}
+@media (max-width: 570px) {
+  #amigos {
+    width: 100%;
+  }
+  #amigos button {
+    padding: 10px 8px;
+    font-size: 12px;
+  }
+  #amigos input {
+    font-size: 13px;
+    padding: 11px 8px;
+  }
+  #socios > div {
+    font-size: 12px;
+  }
+  #grupo {
+    top: calc(var(--edge) + 72px);
+  }
+  #mensajes {
+    top: calc(var(--edge) + 104px);
+  }
+}
+#historial {
+  font-size: 12px;
+  max-height: 74px;
+  overflow: auto;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+  margin: 0 0 8px;
+}
+#historial:empty {
+  display: none;
+}

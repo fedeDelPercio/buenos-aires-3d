@@ -1,0 +1,362 @@
+#openBag {
+  position: absolute;
+  bottom: calc(var(--edge) + clamp(118px, 12vw, 178px) - 39px);
+  left: calc(var(--edge) + clamp(118px, 12vw, 178px) - 10px);
+  padding: 0 10px;
+  gap: 7px;
+  border-color: #ffffff40;
+  color: #fff;
+}
+#openBag kbd {
+  color: var(--accent);
+  font-size: 11px;
+  padding: 2px 5px;
+}
+#openBag b {
+  position: absolute;
+  right: -5px;
+  top: -6px;
+  color: #0c1924;
+  background: var(--accent);
+  border-radius: 20px;
+  font-size: 11px;
+  min-width: 19px;
+  padding: 3px;
+}
+#hud[data-local='yes']:not([data-map-team]) #openBag {
+  left: var(--edge);
+  bottom: var(--edge);
+}
+#hud:has(#consume:not([hidden])) #openBag {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+#menu section:has(#mochila:not([hidden])) {
+  max-width: min(845px, 96vw);
+  background: #111920fa;
+}
+#mochila {
+  display: grid;
+  grid-template-columns: minmax(0, 0.97fr) minmax(0, 1.18fr);
+  gap: 24px;
+  margin-top: 18px;
+}
+#bagStudio {
+  border: 1px solid #ffffff20;
+  border-radius: 16px;
+  background: radial-gradient(ellipse at 51% 30%, #617381 0%, #3b4956 35%, #202a33 71%, #19242c);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  isolation: isolate;
+}
+#bagStage {
+  position: relative;
+  flex: 1;
+  display: grid;
+  place-items: center;
+  padding-bottom: 26px;
+}
+#bagStage:before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  opacity: 0.28;
+  background-image:
+    linear-gradient(#fff1 1px, transparent 1px), linear-gradient(90deg, #fff1 1px, transparent 1px);
+  background-size: 32px 32px;
+  mask-image: linear-gradient(#000 0%, transparent 90%);
+}
+#bagStage:after {
+  content: '';
+  position: absolute;
+  background: #060b12a3;
+  width: 56%;
+  height: 7%;
+  bottom: 13%;
+  border-radius: 50%;
+  filter: blur(13px);
+  z-index: -1;
+}
+#bag3d {
+  display: block;
+  width: 100%;
+  max-width: 410px;
+  height: auto;
+  cursor: grab;
+  touch-action: none;
+  filter: drop-shadow(6px 18px 11px #060a104f);
+}
+#bag3d:active {
+  cursor: grabbing;
+}
+#bag3d:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -3px;
+}
+#bagStage span {
+  display: flex;
+  align-items: center;
+  position: absolute;
+  bottom: 11px;
+  left: 50%;
+  transform: translateX(-50%);
+  gap: 6px;
+  color: #c3ced8;
+  font-size: 12px;
+  white-space: nowrap;
+}
+#bagStage svg {
+  width: 17px;
+}
+.bag-caption {
+  border-top: 1px solid #ffffff1f;
+  background: #0c12198f;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 18px;
+}
+.bag-caption strong {
+  color: var(--accent);
+  font-size: 21px;
+  letter-spacing: -0.8px;
+}
+.bag-caption span {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 1.3px;
+  font-weight: 700;
+  color: #d3dce2;
+}
+#bagContent {
+  min-width: 0;
+}
+.bag-title,
+#bagHand {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 7px;
+}
+.bag-title {
+  font-size: 16px;
+  font-weight: 700;
+  min-height: 24px;
+  margin-bottom: 8px;
+}
+#bagTotal,
+#bagMap {
+  font-size: 12px;
+  font-weight: 600;
+  color: #aebcca;
+}
+#bagMap {
+  color: #8fe4ff;
+  padding: 5px;
+}
+#bagMap:hover {
+  background: none;
+  text-decoration: underline;
+}
+#bagFoods {
+  margin-bottom: 14px;
+}
+#bagFoods button {
+  display: flex;
+  justify-content: flex-start;
+  text-align: left;
+  padding: 7px 10px;
+  width: 100%;
+  border-radius: 9px;
+  gap: 12px;
+}
+#bagFoods button + button {
+  border-top: 1px solid #ffffff0e;
+}
+#bagFoods button:not(:disabled) {
+  background: #26333e;
+}
+#bagFoods button:not(:disabled):hover {
+  background: #34424f;
+}
+#bagFoods svg {
+  color: var(--food);
+  width: 24px;
+  height: 24px;
+  stroke-width: 1.6;
+  flex-shrink: 0;
+}
+#bagContent button:disabled {
+  cursor: default;
+}
+#bagFoods button:disabled:hover {
+  background: none;
+  filter: none;
+}
+#bagFoods span,
+#bagGear span {
+  display: grid;
+  line-height: 1.3;
+  font-size: 14px;
+  font-weight: 600;
+  gap: 2px;
+}
+#bagFoods small,
+#bagGear small {
+  color: #a9b7c3;
+  font-weight: 400;
+  font-size: 11px;
+}
+#bagFoods b {
+  margin-left: auto;
+  font-size: 13px;
+  color: #fff;
+  font-variant-numeric: tabular-nums;
+}
+#bagFoods .empty b {
+  color: #8295a5;
+}
+#bagFoods .empty span {
+  color: #d3dce4;
+}
+#bagFoods em,
+#bagSave {
+  font-size: 12px;
+  font-style: normal;
+  font-weight: 700;
+  color: var(--accent);
+}
+#bagHand {
+  border: 1px solid #ffda4a54;
+  border-radius: 9px;
+  padding: 6px 9px;
+  font-size: 13px;
+  background: #ffda4a0c;
+  margin: 9px 0;
+}
+#bagSave {
+  background: var(--accent);
+  color: #14191d;
+  border-radius: 20px;
+  padding: 5px 12px;
+  gap: 6px;
+}
+#bagSave kbd {
+  font-size: 10px;
+  border-color: #0003;
+}
+#bagGear {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+#bagGear button {
+  display: flex;
+  justify-content: flex-start;
+  gap: 7px;
+  text-align: left;
+  padding: 9px 7px;
+  border-radius: 10px;
+  background: #ffffff0a;
+  border: 1px solid #ffffff18;
+}
+#bagGear button[aria-pressed='true'],
+#bagGear button:hover:not(:disabled) {
+  border-color: var(--equip);
+  background: #ffffff18;
+}
+#bagGear button:disabled {
+  opacity: 0.63;
+}
+#bagGear span {
+  font-size: 12px;
+}
+#bagGear kbd {
+  color: var(--equip);
+  font-size: 11px;
+  padding: 3px 5px;
+}
+#bagNote {
+  font-size: 12px;
+  color: #b9c9d4;
+  line-height: 1.4;
+  margin: 12px 0 0;
+}
+@media (max-width: 970px), (pointer: coarse) {
+  #openBag,
+  #hud[data-local='yes']:not([data-map-team]) #openBag {
+    left: 116px;
+    bottom: 150px;
+    padding: 0 8px;
+    min-width: 39px;
+  }
+  #openBag kbd {
+    display: none;
+  }
+  #hud[data-pulso]:not([data-z], [data-map-team]) #openBag {
+    left: 16px;
+  }
+}
+@media (max-width: 800px) {
+  #mochila {
+    gap: 14px;
+  }
+  #bagGear button {
+    gap: 4px;
+    padding: 8px 5px;
+  }
+  #bagGear kbd {
+    font-size: 10px;
+    padding: 3px;
+  }
+  .bag-caption {
+    padding: 11px;
+  }
+  .bag-caption span {
+    font-size: 9px;
+  }
+}
+@media (max-width: 700px) {
+  #mochila {
+    display: block;
+    margin-top: 9px;
+  }
+  #bagStudio {
+    margin-bottom: 14px;
+  }
+  #bag3d {
+    width: 216px;
+  }
+  #bagStage {
+    height: 202px;
+    padding: 0;
+  }
+  #bagStage span {
+    bottom: 4px;
+    font-size: 10px;
+  }
+  #bagStage:after {
+    width: 28%;
+    bottom: 17%;
+  }
+  .bag-caption {
+    padding: 7px 14px;
+  }
+  .bag-caption strong {
+    font-size: 17px;
+  }
+  #bagGear span {
+    font-size: 11px;
+  }
+  #bagGear small {
+    font-size: 10px;
+  }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  #openBag {
+    left: 141px;
+    bottom: 25px;
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "name": "ba-salas",
+  "private": true,
+  "type": "module",
+  "version": "1.0.0",
+  "scripts": {
+    "local": "node local.mjs"
+  },
+  "dependencies": {
+    "@vercel/functions": "4.0.0",
+    "ws": "8.23.2"
+  }
+}

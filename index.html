@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="es-AR">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+    <title>Buenos Aires 3D · Obelisco</title>
+    <meta name="description" content="Recorré el centro porteño en 3D. Subí al Obelisco, visitá Güerrín y manejá el 100 por la 9 de Julio.">
+    <meta name="theme-color" content="#121922">
+    <meta property="og:title" content="Buenos Aires 3D · Obelisco">
+    <meta property="og:description" content="Explorá Buenos Aires a pie, en auto o en colectivo desde tu navegador.">
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Ccircle fill='%23ffdb4b' cx='20' cy='20' r='20'/%3E%3Cpath fill='%23121922' d='M16 34L18 9 20 5 22 9 24 34Z'/%3E%3C/svg%3E">
+    <style>
+      body {margin:0;background:#121922;color:white}
+      #loading {position:absolute;inset:0;display:grid;place-content:center;font:600 15px Arial,sans-serif}
+    </style>
+  </head>
+  <body>
+    <div id="loading" role="status">Preparando Buenos Aires…</div>
+    <canvas id="view" style="display:block"></canvas>
+    <script type="module" src="./src/main.js"></script>
+  </body>
+</html>

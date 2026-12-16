@@ -1,0 +1,76 @@
+# Dependencias, compilaciones y copias locales
+node_modules/
+/dist/
+/web-release/
+/Buenos Aires.html
+/backups/
+.vercel/
+.vite/
+*.log
+
+# Configuración y credenciales locales
+.env
+.env.*
+!.env.example
+.npmrc
+*.pem
+*.key
+*.p12
+*.pfx
+*.local
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+
+# Fuentes geográficas pesadas e intermedios. El juego carga public/mapa.json.
+*.geojson
+*.osm
+/raw.json
+/datos/tejido.json
+/datos/city.json
+
+# Pruebas reproducibles y notas sí, salidas de cada corrida y audio auxiliar no.
+/test-results/
+/playwright-report/
+/coverage/
+/qa/**/*.jpg
+/qa/**/*.jpeg
+/qa/**/*.webp
+/qa/**/*.png
+/qa/**/*.mp3
+/qa/**/*.webm
+/qa/**/*.zip
+/qa/**/*.txt
+/qa/*.json
+
+# Solo las imágenes seleccionadas en el README.
+!/qa/fps-c-accion.jpg
+!/qa/pb-base-cierre.jpg
+!/qa/pb-pcf-cierre.jpg
+!/qa/qa-final-luces.jpg
+!/qa/qa-final-plaza.jpg
+!/qa/qa-final-volante.jpg
+!/qa/qa-vista.jpg
+!/qa/rev-100-cabina.jpg
+!/qa/rev-100-externa.jpg
+!/qa/rev-100-vuelta.jpg
+!/qa/rev-cabina29.jpg
+!/qa/rev-comparativa-noche.jpg
+!/qa/rev-door.jpg
+!/qa/rev-dota.jpg
+!/qa/rev-fuego2.jpg
+!/qa/rev-sintexturas0.jpg
+!/qa/rev-sintexturas1.jpg
+!/qa/rev-sintexturas2.jpg
+!/qa/rev-sintexturas27.jpg
+!/qa/rev-sintexturas28.jpg
+!/qa/rev-sintexturas29.jpg
+!/qa/rev-v7g-focus-angulo.jpg
+!/qa/rev-v7g-julio.jpg
+!/qa/rev-v7g-parada.jpg
+!/qa/rev-web-fondo.jpg
+!/qa/v4-ui-retest-H1.jpg
+!/qa/v4-ui-retest-H3.jpg
+!/qa/v4-ui-U1.jpg
+

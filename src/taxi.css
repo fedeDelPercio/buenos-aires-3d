@@ -1,0 +1,131 @@
+#taximetro {
+  position: absolute;
+  left: var(--edge);
+  bottom: calc(var(--edge) + clamp(118px, 12vw, 178px) + 15px);
+  width: 246px;
+  max-width: calc(100vw - 2 * var(--edge));
+  padding: 13px 15px;
+  border: 1px solid #ffffff2c;
+  border-radius: 17px;
+  background: linear-gradient(116deg, #161e27ed, #0c1017e8);
+  color: #fff;
+  box-shadow: 0 5px 19px #0003;
+  backdrop-filter: blur(12px);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.25;
+}
+#taximetro header {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--accent);
+  font-size: 10px;
+  letter-spacing: 1.3px;
+  text-transform: uppercase;
+  font-weight: 700;
+}
+#taximetro header:before {
+  content: '';
+  width: 20px;
+  height: 10px;
+  background: conic-gradient(from 90deg, #ffda4a 25%, transparent 0 50%, #ffda4a 0 75%, transparent 0);
+  background-size: 10px 10px;
+}
+#taximetro header b {
+  margin-left: auto;
+  letter-spacing: 0;
+  font-size: 15px;
+}
+#taximetro strong {
+  display: block;
+  line-height: 1.2;
+  font-size: 16px;
+  letter-spacing: -0.3px;
+  margin: 7px 0;
+}
+#taximetro .viaje {
+  font-size: 12px;
+  color: #f2f6fd;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+#taximetro .giro {
+  width: 16px;
+  height: 16px;
+  stroke: var(--accent);
+  stroke-width: 2.6;
+}
+#taximetro .relato {
+  margin-top: 9px;
+  border-top: 1px solid #ffffff20;
+  padding-top: 9px;
+  color: #e4e8ee;
+  font-size: 12px;
+  line-height: 1.38;
+}
+#taximetro[data-phase='receipt'] header {
+  color: #90edc5;
+}
+#taximetro[data-phase='receipt'] strong {
+  color: #90edc5;
+}
+#hud:has(#taximetro:not([hidden])) #eventUse {
+  bottom: calc(var(--edge) + 62px);
+  padding: 7px 13px;
+  font-size: 13px;
+}
+@media (max-width: 930px), (pointer: coarse) {
+  #taximetro {
+    width: 216px;
+    left: 12px;
+    bottom: 251px;
+    padding: 10px 12px;
+  }
+  #taximetro strong {
+    font-size: 14px;
+    margin: 5px 0;
+  }
+  #taximetro header {
+    font-size: 9px;
+  }
+  #taximetro .relato {
+    margin-top: 5px;
+    padding-top: 5px;
+    font-size: 11px;
+  }
+}
+@media (max-width: 800px), (pointer: coarse) {
+  #hud:has(#taximetro:not([hidden])) #eventUse {
+    bottom: 100px;
+    left: auto;
+    right: 70px;
+    transform: none;
+    max-width: calc(100vw - 199px);
+    white-space: normal;
+  }
+}
+@media (max-height: 575px) {
+  #taximetro {
+    left: auto;
+    right: var(--edge);
+    top: 70px;
+    bottom: auto;
+    width: 194px;
+    padding: 8px 10px;
+  }
+  #taximetro strong {
+    font-size: 13px;
+  }
+  #taximetro .relato {
+    font-size: 10px;
+  }
+}
+@media (max-height: 400px) {
+  #taximetro {
+    top: 60px;
+  }
+  #taximetro .relato {
+    display: none;
+  }
+}

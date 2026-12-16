@@ -1,0 +1,25 @@
+.z-spawn {
+  position: absolute;
+  top: 0;
+  left: 0;
+  color: #ffddc3;
+  padding: 4px 8px;
+  border: 1px solid #ff8c56b0;
+  background: #27151aeb;
+  border-radius: 8px;
+  font-size: clamp(10px, .8vw, 12px);
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+  box-shadow: 0 2px 8px #19070350;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.z-spawn::after {
+  content: '';
+  position: absolute;
+  left: calc(50% - 6px);
+  bottom: -9px;
+  border: 6px solid transparent;
+  border-top: 8px solid #ff8b55;
+  border-bottom: none;
+}

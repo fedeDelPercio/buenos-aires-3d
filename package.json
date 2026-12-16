@@ -1,0 +1,39 @@
+{
+  "name": "argentina-3d",
+  "version": "1.0.0",
+  "description": "Recorrido 3D interactivo por el Obelisco y el centro de Buenos Aires",
+  "scripts": {
+    "test": "node qa/check.mjs",
+    "dev": "vite --host 127.0.0.1",
+    "build": "vite build --base=./ && node offline.mjs",
+    "offline": "node offline.mjs",
+    "build:web": "node web.mjs",
+    "qa:zombis": "node qa/horda.mjs && node qa/trapitos.mjs && node qa/persecucion.mjs && node qa/barrios.mjs && node qa/vidaExtra.mjs && node qa/horda-sala.mjs && node qa/infectados.mjs && node qa/reaccion.mjs && node qa/sala-servidor.mjs && npm run build && node qa/zombis.mjs final && node qa/vidaZ.mjs final && node qa/zombis-impactos.mjs && node qa/zombis-autos.mjs final && npm run build:web && node qa/zombis-duo.mjs && node qa/zombis-duo.mjs --auto && node qa/zombis-duo.mjs --salud",
+    "qa:v11": "node qa/reaccion.mjs && node qa/asientos11.mjs && node qa/sala-servidor.mjs && node qa/taxi.mjs && node qa/pulso.mjs && node qa/enjambre.mjs && node qa/interior11.mjs v11 vite && node qa/libre11.mjs v11 vite && npm run build:web && node qa/cuatro.mjs",
+    "qa:fps": "node qa/pulso.mjs && node qa/enjambre.mjs && node qa/sala-servidor.mjs && node qa/fps-web.mjs prueba vite && node qa/fps-touch.mjs prueba vite && node qa/fps-ronda.mjs prueba vite && npm run build:web && node qa/pulso-duo.mjs",
+    "qa:v9": "node qa/subte.mjs && node qa/taxi.mjs && node qa/sala-servidor.mjs && node qa/amigos-web.mjs && node qa/taxi-web.mjs && node qa/subte-web.mjs final vite && node qa/comercios-web.mjs final vite",
+    "play": "node online/local.mjs",
+    "qa:v8": "node qa/sonido-v7.mjs && node qa/v8-manos.mjs && node qa/v8-estados.mjs && node qa/v8-web.mjs",
+    "qa:v7": "node qa/sonido-v7.mjs && node qa/peatonal.mjs && node qa/qa-v7-code.mjs && node qa/v7-vida.mjs && node qa/v7-bajar.mjs && node qa/v7-focus.mjs g && node qa/recorrida-v7.mjs v7g && node qa/pb-test.mjs pcf",
+    "qa:v6": "node qa/v6-recorrido.mjs",
+    "qa:recorridos": "node qa/escenas.mjs && node qa/torre.mjs && node qa/flujo.mjs 600 && node qa/obstaculo.mjs 240",
+    "qa:v5": "node qa/colectivo.mjs && node qa/sintexturas.mjs && node qa/retratos.mjs && node qa/escenas.mjs && node qa/dimensiones.mjs",
+    "qa:v4": "node qa/dimensiones.mjs && node qa/angulo.mjs final && node qa/fachadas.mjs fin && node qa/modelos.mjs",
+    "qa": "node qa/check.mjs && node qa/traffic.mjs && node qa/fisica.mjs && node qa/perf.mjs"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "@fontsource/inter": "^5.3.1",
+    "fast-xml-parser": "^5.3.8",
+    "playwright": "^1.58.2",
+    "sharp": "^0.34.5",
+    "three": "^0.180.0",
+    "vite": "^7.3.1"
+  },
+  "type": "module",
+  "devDependencies": {
+    "prettier": "^3.6.2"
+  }
+}
