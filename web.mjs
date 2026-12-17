@@ -15,6 +15,7 @@ for (const name of [
   'mapa.json',
   'julio.mp3',
   'parada.mp3',
+  'agua.mp3',
   'calle.mp3',
   ...['alfajores', 'pellegrini', 'uruguay', 'florida', 'gol', 'radio', 'dale'].map((id) => id + '.mp3'),
 ]) {

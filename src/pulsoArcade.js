@@ -2,6 +2,7 @@ import { alturaLanus } from './lanusPlano.js'
 import { T, scene, camera, clamp } from './engine.js'
 import { equipos, intersectDrone } from './pulsoSim.js'
 import { cue } from './pulsoEfectos.js'
+import { worldProp } from './pulsoRemoto.js'
 import { terrain } from './pulsoTerreno.js'
 import { cercanosAlPulso, intersectCivil, alertar, derribar } from './reaccion.js'
 
@@ -17,31 +18,29 @@ export function arcade({ z, swarm, effects, score }) {
       if (pool.length >= 16) return
       const root = new T.Group()
       const glow = new T.MeshBasicMaterial({
-        color: 0xcdb6ff,
+        color: 0xffca77,
         transparent: true,
         depthWrite: false,
         blending: T.AdditiveBlending,
       })
       const shell = new T.Mesh(
         new T.IcosahedronGeometry(1, 2),
-        new T.MeshBasicMaterial({ color: 0x8651ed, transparent: true, depthWrite: false }),
+        new T.MeshBasicMaterial({ color: 0xff9c4a, transparent: true, depthWrite: false }),
       )
       const circle = new T.Mesh(new T.TorusGeometry(1, 0.022, 6, 48), glow)
-      const halo = circle.clone()
+      const prop = worldProp('orb')
       circle.rotation.x = Math.PI / 2
-      halo.rotation.y = Math.PI / 2
-      root.add(shell, circle, halo)
+      root.add(shell, circle, prop)
       root.traverse((m) => m.layers.set(1))
       scene.add(root)
-      item = { root, shell, circle, halo, glow }
+      item = { root, shell, circle, prop, glow }
       pool.push(item)
     }
     item.root.visible = true
     item.root.position.copy(from)
-    item.root.scale.setScalar(0.12)
-    item.shell.material.opacity = 1
-    item.glow.opacity = 1
-    item.halo.visible = true
+    item.root.scale.setScalar(1)
+    item.circle.visible = item.shell.visible = false
+    item.prop.visible = true
     item.root.rotation.set(0, 0, 0)
     Object.assign(item, { from, to, local, t: 0, duration: 0.3 + from.distanceTo(to) * 0.024 })
     cue('launch', 0, from)
@@ -122,8 +121,9 @@ export function arcade({ z, swarm, effects, score }) {
       if (before < 0) {
         q.root.position.copy(q.to)
         q.root.rotation.z = 0
-        q.halo.visible = false
-        effects().beam(q.to, q.to, 0xc394ff, 'drone', null)
+        q.prop.visible = false
+        q.circle.visible = q.shell.visible = true
+        effects().beam(q.to, q.to, 0xffbe6d, 'drone', null)
         cue('explode', 0, q.to)
         if (q.local) resolve(q.to, null, 'orb')
       }

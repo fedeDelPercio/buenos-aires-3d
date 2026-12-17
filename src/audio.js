@@ -179,6 +179,8 @@ function clearInterviews() {
 // Cue ranges in seconds from the original broadcasts. Keep the interviewer's
 // voice in the recording, but animate the pedestrian only during their replies.
 const answers = {
+  // El vecino de la plaza. El «sí» breve del notero queda entre las dos frases.
+  agua: [[0.34, 6.13], [6.68, 7.91]],
   julio: [
     [1.48, 1.96],
     [3.74, 8.5],
@@ -284,6 +286,7 @@ export function encounters(p, people, t) {
     }
     o.asking = !!(talking && !answers[o.voice].some(([a, b]) => elapsed >= a - 0.08 && elapsed <= b + 0.08))
     o.interview = !!talking
+    o.interviewTime = talking ? elapsed : -1
     o.talk = talking ? (o.talk || 0) * 0.28 + Math.min(1, Math.sqrt(power / 225) * 8) * 0.72 : 0
     if (visible) {
       const aim = o.home[2] + (talking ? 0.074 * Math.sin(2.8 * t) : 0)

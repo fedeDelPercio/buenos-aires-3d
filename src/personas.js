@@ -5,24 +5,25 @@ import { Batch, TAU, PI, clamp } from './engine.js'
 export function humanModel(id, near = true) {
   const julio = id === 16,
     inspector = id === 17,
+    vecino = id === 18,
     guest = julio || inspector
   const g = new Batch(),
     woman = !guest && (id % 4 === 1 || id % 4 === 3),
     face = guest ? (julio ? 2 : 1) : ((id >> 1) % 4) + (woman ? 4 : 0)
   const skin = [0xce916c, 0xdba07e, 0xb87a58, 0x935c42, 0xe3aa85, 0xd59977, 0xb47a57, 0xd49773][face]
-  const hair = guest
+  const hair = vecino ? 0xb5ada4 : guest
     ? julio
       ? 0x726961
       : 0x302927
     : [0x251915, 0x512a16, 0x171313, 0x271713, 0x736353, 0x94683c, 0x1f1716, 0x41312b][id % 8]
   const shirt = [
     0xfff9ef, 0xbc5351, 0x2f475d, 0x3b534a, 0x864336, 0x24405c, 0x506e92, 0xddd3bc, 0x42474d, 0x898c77,
-    0x294034, 0x293039, 0x62666a, 0x8f4a2e, 0x212329, 0xbbabaa, 0x125bc8, 0x212837,
+    0x294034, 0x293039, 0x62666a, 0x8f4a2e, 0x212329, 0xbbabaa, 0x125bc8, 0x212837, 0x394571,
   ][id]
   const pants = [0x232635, 0x2a3853, 0x524b45, 0x2a292b, 0x424f5d, 0x6c5649, 0x23304a, 0x587089][id % 8]
   const shoes = id % 3 === 2 ? 0xe4e0d9 : 0x252124,
-    slim = guest ? (julio ? 1.21 : 1.15) : woman ? 0.83 + (id % 5) * 0.022 : 0.97 + (id % 5) * 0.036
-  const style = [6, 1, 0, 3, 4, 5, 2, 7, 6, 7, 4, 1, 2, 5, 0, 3, 0, 0][id]
+    slim = vecino ? 1.21 : guest ? (julio ? 1.21 : 1.15) : woman ? 0.83 + (id % 5) * 0.022 : 0.97 + (id % 5) * 0.036
+  const style = [6, 1, 0, 3, 4, 5, 2, 7, 6, 7, 4, 1, 2, 5, 0, 3, 0, 0, 2][id]
   const n = near ? 16 : 6
   function loft(c, rings, fx = 18, count = n) {
     if (!near && rings.length > 4)
@@ -66,7 +67,9 @@ export function humanModel(id, near = true) {
                   ]
                 })
               : undefined
-        g.face(vs, c, fx, uv)
+        const fabric = vecino && near && (c === shirt || c === hair)
+        const tag = c === shirt ? -2 : -3
+        g.face(vs, c, fx, fabric ? [tag, 0, tag, 0, tag, 0, tag, 0] : uv)
         let slope = ((a[3] - b[3] + (a[4] - b[4])) * 0.5) / Math.max(0.001, b[1] - a[1])
         for (let k = 0; k < 4; k++) {
           const t = ((i + (k === 1 || k === 2 ? 1 : 0)) * TAU) / count
@@ -109,7 +112,7 @@ export function humanModel(id, near = true) {
       [1.557, 0.064, 0.068, 0.013],
     ])
   if (!guest)
-    trunk(id === 0 ? 0xe1dcd3 : 0x262427, [
+    trunk(id === 0 || vecino ? 0xeee9dd : 0x262427, [
       [1.439, 0.11, 0.082],
       [1.454, 0.089, 0.077],
       [1.459, 0.071, 0.067],
@@ -135,6 +138,7 @@ export function humanModel(id, near = true) {
       [y, w, d, z] = rows[j]
     let x = w * Math.sin(a),
       f = Math.cos(a)
+    if (vecino) x *= 1.04 + 0.17 * clamp((1.61 - y) * 11)
     return [x, y, z + d * f + Math.max(0, f) ** 48 * [0, 0, 0, 0.024, 0.018, 0.009, 0.002, 0, 0, 0, 0][j]]
   }
   if (!guest)
@@ -148,7 +152,26 @@ export function humanModel(id, near = true) {
         ])
         g.face(p, skin, Math.abs(i + 0.5) < N * 0.19 ? 31 : 18, uv)
       }
-  if (!guest)
+  if (vecino && near) {
+    // A broken, receding hairline, darker at the temples.
+    const start = g.v.length
+    loft(hair, [
+      [0, 1.552, -0.066, 0.083, 0.048],
+      [0, 1.631, -0.036, 0.104, 0.076],
+      [0, 1.666, -0.022, 0.102, 0.108],
+      [0, 1.7, -0.003, 0.102, 0.11],
+      [-0.009, 1.721, 0.001, 0.09, 0.109],
+      [-0.011, 1.75, -0.004, 0.071, 0.085],
+      [0.003, 1.769, -0.008, 0.045, 0.054],
+      [0.012, 1.779, -0.009, 0, 0],
+    ], 18, 32)
+    for (let i = start; i < g.v.length; i += 3) {
+      const x = g.v[i], y = g.v[i + 1], z = g.v[i + 2]
+      const wave = 0.005 * Math.sin(132*x + y*26) + 0.003 * Math.sin(z*176 - 74*x)
+      g.v[i + 1] += wave + x * 0.05 + 0.013 * Math.cos(x*64) * clamp(12*z)
+      g.v[i + 2] += wave
+    }
+  } else if (!guest)
     loft(hair, [
       [0, 1.558, -0.067, 0.081, 0.046],
       [0, 1.631, -0.046, 0.098, 0.073],
@@ -158,6 +181,30 @@ export function humanModel(id, near = true) {
       [0.008, 1.771, 0.003, 0.037, 0.051],
       [0.008, 1.774, 0, 0, 0],
     ])
+  if (vecino && near) {
+    const frame = 0x472c24
+    g.box(0, 1.625, 0.127, 0.022, 0.006, 0.006, frame, 0, 18)
+    for (const side of [-1, 1]) {
+      // Rounded tortoiseshell frames follow the curve from the nose to the ear.
+      const rim = (i, radius, depth = 0) => {
+        const t = i * TAU / 24
+        const curve = x => Math.sign(x) * Math.pow(Math.abs(x), 0.76)
+        const x = 0.043 + 0.037 * radius * curve(Math.cos(t))
+        return [side * x, 1.616 + 0.026 * radius * curve(Math.sin(t)), 0.132 - 0.27 * x + depth]
+      }
+      for (let i = 0; i < 24; i++) {
+        g.face([rim(i, 1), rim(i + 1, 1), rim(i + 1, 0.84), rim(i, 0.84)], frame, 18)
+        g.face([rim(i, 1), rim(i, 1, -0.005), rim(i + 1, 1, -0.005), rim(i + 1, 1)], 0x694133, 18)
+      }
+      g.box(0.089 * side, 1.626, 0.055, 0.006, 0.008, 0.118, frame, -side * 0.21, 18)
+      g.box(0.082 * side, 1.626, 0.111, 0.005, 0.003, 0.003, 0xb99a6e, 0, 18)
+      loft(0x999087, [
+        [0.09 * side, 1.616, 0.019, 0.008, 0.017],
+        [0.091 * side, 1.661, 0.01, 0.014, 0.042],
+        [0.076 * side, 1.712, 0.006, 0.018, 0.05],
+      ])
+    }
+  }
   if (woman) {
     loft(hair, [
       [0, id % 3 ? 1.327 : 1.453, -0.114, 0.128, 0.038],
@@ -243,7 +290,7 @@ export function humanModel(id, near = true) {
         10,
       )
     const shoulder = slim * 0.199 * s,
-      hand = s * (guest ? 0.295 : woman ? 0.221 : 0.246)
+      hand = s * (guest || vecino ? 0.295 : woman ? 0.221 : 0.246)
     loft(
       shirt,
       [
@@ -335,7 +382,7 @@ export function humanModel(id, near = true) {
       k = (i / 3) * 4,
       part = g.c[k + 3]
     if (part === 18 && y < 1.426 && y > 0.82) {
-      const bulk = guest ? 0.057 : (id % 5) * 0.006
+      const bulk = vecino ? 0.078 : guest ? 0.057 : (id % 5) * 0.006
       g.v[i + 2] += bulk * Math.sin((y - 0.82) * 5.1) * clamp((z + 0.05) * 7)
       g.v[i] *= 1 + 0.042 * Math.cos((y - 0.93) * 13)
     }
@@ -389,7 +436,7 @@ void poseBody(inout vec4 p,inout vec3 norm,float part){
      bend(p,norm,vec2(1.363,0.),-talk*(.5+.24*sin(time*4.)));
    }
    if(position.y>1.43)bend(p,norm,vec2(1.43,0.),.047*talk*sin(time*4.4)*smoothstep(1.43,1.52,position.y));
-   if(part>31.5){
+   if(part>30.5){
      float mouth=smoothstep(1.47,1.525,position.y)*(1.-smoothstep(1.545,1.559,position.y))*smoothstep(.054,.116,position.z);
      p.y-=.007*talk*mouth;
      p.z-=.002*talk*mouth;

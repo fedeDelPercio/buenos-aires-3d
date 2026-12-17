@@ -14,6 +14,8 @@ const mocks = new Map(
     hinchada: 'export const tela=()=>{}',
     porciones: 'export const porcion=()=>{}',
     merienda: 'export const merienda=()=>{}',
+    // Node has no canvas. Only the backpack decoration needs a stand-in.
+    mochilaModelo: "import { Group } from 'three'; export const mochilaModelo=()=>Object.assign(new Group(), {name:'mochila'})",
   }).map(([name, source]) => [new URL('../src/' + name + '.js', import.meta.url).href, source]),
 )
 const stub = registerHooks({
@@ -209,8 +211,10 @@ for (let slot = 0; slot < 3; slot++) {
   rig.update([q])
   assert.equal(walkers.length, 1)
   const actor = walkers[0]
-  assert.equal(scene.children.length, avatarCount + 1)
-  const item = scene.children.at(-1)
+  const accessories = scene.children.slice(avatarCount)
+  assert.equal(accessories.length, 2)
+  assert.ok(accessories.some(o => o.name === 'mochila'))
+  const item = accessories.find(o => o.name !== 'mochila')
   const [body, core, flash] = item.children
   lod.push((body.geometry.index.count + core.geometry.index.count) / 3)
   assert.equal(flash.visible, false)
@@ -251,26 +255,30 @@ for (let slot = 0; slot < 3; slot++) {
     state.time += 1 / 60
     rig.update([q, other])
   }
-  assert.equal(scene.children.at(-1).children[0].geometry, body.geometry)
+  const otherItem = scene.children.slice(avatarCount).find(o => o !== item && o.name !== 'mochila')
+  assert.equal(otherItem.children[0].geometry, body.geometry)
   assert.ok(Math.abs(origenRemoto(other).distanceTo(origenRemoto(q)) - 1) < 1e-6)
   rig.update([q])
   assert.equal(origenRemoto(other), null)
-  assert.equal(scene.children.length, avatarCount + 1)
+  assert.equal(scene.children.length, avatarCount + 2)
 }
 q.drive = true
 rig.update([q])
 assert.equal(origenRemoto(q), null)
-assert.equal(scene.children.length, avatarCount)
+assert.equal(scene.children.length, avatarCount + 1)
+assert.equal(scene.getObjectByName('mochila').visible, false)
 assert.equal(walkers.length, 0)
 q.drive = false
 rig.update([q])
 q.pulse = null
 rig.update([q])
 assert.equal(origenRemoto(q), null)
-assert.equal(scene.children.length, avatarCount)
+assert.equal(scene.children.length, avatarCount + 1)
+assert.equal(scene.getObjectByName('mochila').visible, true)
 assert.equal(walkers[0].left, null)
 assert.equal(walkers[0].right, null)
 rig.clear()
+assert.equal(scene.children.length, avatarCount)
 assert.equal(walkers.length, 0)
 console.log({
   waves: 5,

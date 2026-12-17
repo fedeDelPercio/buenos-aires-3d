@@ -70,7 +70,7 @@ export function initUI() {
  <div id="mapPanel" hidden><canvas width="760" height="680" id="big" aria-label="Mapa de la ciudad"></canvas><div id="dest"></div></div>
  <div id="streetPanel" hidden>
   <p>Encontrá escenas al recorrer la ciudad o elegí una para verla ahora. Acercate y usá <kbd>F</kbd> cuando aparezca una acción.</p>
-  <div id="escenas">${agenda.map(([k, title, area], i) => '<button data-scene="' + k + '"><b>' + icon(i < 2 ? 'calle' : ['fiat', 'taxi', 'same', 'ayuda', 'limpia', 'trapito'].includes(k) ? 'car' : 'pin') + '</b><span>' + title + '<small>' + area + '</small></span><em>↗</em></button>').join('')}</div>
+  <div id="escenas">${agenda.map(([k, title, area], i) => '<button data-scene="' + k + '"><b>' + icon(i < 2 || k === 'agua' ? 'calle' : ['fiat', 'taxi', 'same', 'ayuda', 'limpia', 'trapito'].includes(k) ? 'car' : 'pin') + '</b><span>' + title + '<small>' + area + '</small></span><em>↗</em></button>').join('')}</div>
  </div>
  <div id="controls" hidden>
  <div class="gameIdentity">

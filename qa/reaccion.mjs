@@ -211,7 +211,7 @@ assert(!victimas().targets([actor]).includes(actor))
 stage.end()
 env.sites.length = 0
 const used = new Set()
-for (const key of ['parada', 'julio', 'bondi', 'moto', 'foto', 'perros', 'ayuda', 'limpia', 'trapito']) {
+for (const key of ['parada', 'julio', 'bondi', 'moto', 'foto', 'perros', 'ayuda', 'limpia', 'trapito', 'agua']) {
   const s = new env.Stage(env.agenda.find(([name]) => name === key))
   const actor = s.actor(11, 0, 0)
   if (key === 'moto') Object.assign(actor, { bike: true, seat: 1, platform: 0.39 })
@@ -230,4 +230,4 @@ for (const key of ['parada', 'julio', 'bondi', 'moto', 'foto', 'perros', 'ayuda'
   s.end()
   env.sites.pop()
 }
-console.log('OK · 9 elencos, IDs únicos, caída persistente y café disponible durante el brote')
+console.log('OK · 10 elencos, IDs únicos, caída persistente y café disponible durante el brote')

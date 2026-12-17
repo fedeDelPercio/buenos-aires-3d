@@ -56,6 +56,7 @@ export const agenda = [
   ['fiat', 'Bajos en el 147', 'Música en la avenida', 0, 0, 0, 0],
   ['ayuda', '¿Nos das una mano?', 'Un auto sin batería', -218, 1.46, -4.25, 1.75],
   ['musico', 'Guitarra a la gorra', 'Obelisco y Corrientes', 11, -30, 0.63, -4.27],
+  ['agua', '¿Me da agua?', 'Plaza de la República', -5.5, -43, 0.4, -3.16],
 ]
 const film = [],
   sites = [],
@@ -81,7 +82,8 @@ const pizzaCrew = []
 // Stable per encounter, even when a different set is active on each client.
 // Keep the original 500-549 block and leave the footpath IDs untouched.
 const streetCast = ['medias', 'cafe', 'cruce', 'pelea', 'musico', 'malabares']
-const extraCast = ['julio', 'parada', 'trapito', 'limpia', 'bondi', 'moto', 'foto', 'perros', 'ayuda', 'turista']
+const extraCast = ['julio', 'parada', 'trapito', 'limpia', 'bondi', 'moto', 'foto', 'perros', 'ayuda', 'turista', 'agua']
+const interviews = ['julio', 'parada', 'agua']
 export function onGesture(fn) {
   gesture = fn
 }
@@ -272,14 +274,31 @@ function setup(s) {
   const root = s.root
   switch (s.key) {
     case 'julio':
+    case 'agua':
     case 'parada': {
       const g = walkers.find((o) => o.voice === s.key),
-        isJ = s.key === 'julio'
+        isJ = s.key !== 'parada'
       s.lead = g
       const rep = s.actor(isJ ? 6 : 14, isJ ? 1.02 : 0.864, isJ ? -0.55 : -0.813, g.a - PI)
       const cam = s.actor(8, isJ ? 0.42 : 1.39, isJ ? -2.43 : -2.04, isJ ? -0.056 : -0.511, 1.055)
+      if (s.key === 'agua') cam.place(1.34, -1.68, -0.56)
       const animate = press(rep, cam, isJ)
-      return (t) => animate(t, g.asking, g.interview)
+      if (s.key !== 'agua') return (t) => animate(t, g.asking, g.interview)
+      // Let the reporter get a word in. Gesture on the question and drop
+      // the hand on the punchline, timed from Web Audio rather than frame rate.
+      const hand = [-0.29, 0.91, 0.14]
+      const beat = (at, center, width) => Math.exp(-(((at - center) / width) ** 2))
+      return (t) => {
+        const at = g.interviewTime ?? -1
+        animate(t, at > 6.1 && at < 6.68, g.interview)
+        if (at < 0) { g.right = null; return }
+        const lift = 0.46 * beat(at, 1.35, 0.66) + 0.94 * beat(at, 3.53, 0.55)
+          + 0.73 * beat(at, 5.34, 0.69) + 0.51 * beat(at, 7.12, 0.31)
+        hand[0] = -0.29 + 0.15 * lift
+        hand[1] = 0.91 + 0.56 * lift
+        hand[2] = 0.14 + 0.29 * lift
+        g.right = hand
+      }
     }
     case 'musico': {
       const a = s.actor(10, 0, 0, PI),
@@ -880,7 +899,7 @@ export function beginEvents(notice) {
   for (const actor of walkers) if (actor.chef) pizzaCrew.push(actor)
   for (const row of agenda) {
     const key = row[0]
-    if (key === 'julio' || key === 'parada') {
+    if (interviews.includes(key)) {
       crew(row)
       continue
     }
@@ -1016,7 +1035,8 @@ export function visitEvent(key, p) {
       break
     }
   }
-  const pitch = -Math.atan2(key === 'parada' || key === 'julio' ? 0.267 : 0.523, Math.hypot(X - x, Z - z))
+  if (key === 'agua') x += 0.5 // Frame both speakers with the camera operator on the left.
+  const pitch = -Math.atan2(interviews.includes(key) ? 0.267 : 0.523, Math.hypot(X - x, Z - z))
   Object.assign(p, {
     x: X,
     z: Z,

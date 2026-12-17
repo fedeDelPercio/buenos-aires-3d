@@ -88,7 +88,131 @@ function sculpt() {
     g.computeVertexNormals()
     return g
   }
-  return { sweep, oval, line, geo }
+  return { sweep, oval, line, geo, grid, vert, count: () => vertices.length / 3 }
+}
+// The thumb rests across the folded index and middle fingers. Sculpt the
+// ridges into the back of the hand so the knuckles have no intersecting caps.
+function clenched() {
+  const { grid, vert, sweep, oval, geo, count } = sculpt()
+  const fingers = [
+    [-30, 28, 10.8, 34],
+    [-9, 30, 11, 36],
+    [12, 26, 10.1, 34],
+    [31, 20, 9.2, 30],
+  ]
+  const palm = [
+    // centre Y, width, depth, dorsal offset, raised knuckles, colour
+    [-145, 30, 21, 0, 0, 0.58],
+    [-123, 32, 22, 0, 0, 0.76],
+    [-104, 31, 21, 0, 0, 0.94],
+    [-83, 29, 20, 0, 0, 0.98],
+    [-69, 29.5, 20.5, 0, 0, 0.99],
+    [-56, 31, 21, 0, 0, 0.98],
+    [-44, 33, 21, 0, 0, 0.96],
+    [-31, 36, 20, 0, 0.1, 0.99],
+    [-15, 40, 21, -3, 0.15, 1],
+    [0, 42, 22, -5, 0.2, 1],
+    [13, 42, 21, -6, 0.45, 1],
+    [20, 41.5, 17, -4, 0.85, 1],
+    [26, 40.5, 12, -2, 1, 1.01],
+    [31, 38, 9, -3, 0.8, 0.98],
+    [33, 34, 4, -5, 0.45, 0.92],
+    [33, 0.01, 0.01, -6, 0, 0.8],
+  ]
+  grid(palm.length - 1, 64, (i, j) => {
+    const [cy, w, h, cz, raised, light] = palm[i]
+    const a = (j * 2 * PI) / 64
+    const arc = Math.abs(sin(a)) ** (cy < -39 ? 1 : 0.68) * Math.sign(sin(a))
+    const x = w * cos(a)
+    let ridge = 0
+    for (const [fx] of fingers) {
+      const dx = x - fx * Math.min(1, (cy + 100) / 115)
+      ridge += Math.exp((-dx * dx) / (raised > 0.3 ? 59 : 26))
+    }
+    const y = cy - Math.max(0, x / 37) ** 2 * raised * 10
+    const base = Math.exp(-((y + 9) ** 2) / 840) * Math.max(0, -cos(a)) * Math.max(0, -arc)
+    const z = cz + h * arc + Math.max(0, arc) * raised * 5.3 * ridge - base * 17
+    vert(
+      V(x - base * 12, y, z),
+      cy >= 22 ? 0xc68060 : skin,
+      light * (0.93 + 0.058 * arc + raised * 0.07 * ridge),
+    )
+  })
+  const palmEnd = count()
+  for (const [x, y, r, d] of fingers) {
+    const rows = [
+      // Section along the bent phalanges, with a crease on each joint.
+      [x * 0.92, y - 12, 1, 0.78, 1, 0.91],
+      [x, y - 6, 2, 1.01, 1.05, 1.04],
+      [x, y - 3, 0, 1.01, 1.06, 1.05],
+      [x, y, -4, 1, 1.04, 1.02],
+      [x, y + 1, -10, 0.98, 0.99, 0.98],
+      [x, y + 1, -d + 12, 0.96, 0.92, 0.9],
+      [x, y, -d + 5, 1, 0.98, 0.98],
+      [x, y - 2, -d + 1, 1, 0.97, 0.92],
+      [x, y - 5, -d - 1, 0.98, 0.97, 1],
+      [x, y - 6, -d - 1, 0.98, 0.94, 0.76],
+      [x, y - 7, -d - 1, 0.98, 0.97, 0.94],
+      [x, y - 15, -d - 2, 0.94, 0.91, 0.88],
+      [x * 0.98, y - 25, -d, 0.92, 0.9, 0.85],
+      [x * 0.97, y - 29, -d + 2, 0.9, 0.85, 0.76],
+      [x * 0.95, y - 33, -d + 9, 0.85, 0.81, 0.7],
+      [x * 0.91, y - 37, -d + 21, 0.35, 0.36, 0.68],
+    ]
+    sweep(
+      rows.map(([x, y, z, w, h, l]) => [x, y, z, r * w, r * h, l]),
+      0xc9815f,
+      18,
+    )
+  }
+  // Opposed thumb. Its nail follows the distal segment, away from the palm.
+  const thumb = [
+    [-18, -40, -4, 13, 12, 0.91],
+    [-21, -32, -8, 14, 14, 0.92],
+    [-27, -18, -13, 16, 16, 0.99],
+    [-34, -4, -21, 16, 16, 1.02],
+    [-37, 4, -30, 14.5, 13.5, 1.03],
+    [-34, 9, -39, 12.9, 12, 0.99],
+    [-28, 12, -44, 12.3, 11, 0.98],
+    [-23, 14, -47, 12, 10, 1.02],
+    [-20, 15, -48, 12, 10.1, 0.96],
+    [-19, 15.5, -48.4, 11.8, 9.8, 0.77],
+    [-18, 16, -48.8, 11.9, 10, 1],
+    [-12, 18.7, -50, 11, 9.5, 1],
+    [-6, 21, -51, 10.6, 9, 1.01],
+    [-2, 22.5, -51, 9, 7.5, 1],
+    [1, 23.5, -51, 5.6, 5.7, 0.97],
+    [2.5, 24, -51, 0.05, 0.05, 0.91],
+  ]
+  const thumbStart = count()
+  sweep(thumb, skin, 24, V(-0.25, 1, 0))
+  const across = V(-0.35, 0.94, 0),
+    along = V(0.94, 0.35, -0.1)
+  const out = V().crossVectors(across, along).normalize()
+  oval(-8.5, 20, -58, 7.2, 8, 2.3, 0xe49e87, across, along, out)
+  oval(-3.3, 22.2, -58.4, 4.5, 1, 1.72, 0xedbb9f, across, along, out)
+  const mesh = geo()
+  // Let the thumb and palm share a smooth highlight at the thenar eminence.
+  // Only the root is blended, keeping the folds of the fingers distinct.
+  const { position, normal } = mesh.attributes
+  const p = V(),
+    n = V(),
+    smooth = V()
+  for (const [start, end] of [
+    [0, palmEnd],
+    [thumbStart, thumbStart + 24 * 5],
+  ]) {
+    for (let i = start; i < end; i++) {
+      p.fromBufferAttribute(position, i)
+      const blend = 1 - Math.hypot((p.x + 0.036) / 0.021, (p.y + 0.012) / 0.035, (p.z + 0.019) / 0.029)
+      if (blend <= 0) continue
+      n.fromBufferAttribute(normal, i)
+      smooth.set(p.x + 0.019, (p.y - 0.002) * 0.48, p.z + 0.005).normalize()
+      n.lerp(smooth, Math.min(1, blend * 1.6)).normalize()
+      normal.setXYZ(i, n.x, n.y, n.z)
+    }
+  }
+  return mesh
 }
 function hand(kind) {
   const { sweep, oval, line, geo } = sculpt()
@@ -267,13 +391,14 @@ function hand(kind) {
 }
 // Forearms pivot independently at the wrist. Navy knit, a folded cuff and
 // a steel-cased wristwatch keep the player's left and right sides distinct.
-function sleeve(watch) {
+function sleeve(watch, extended = false) {
   const { sweep, oval, line, geo } = sculpt()
   const fabric = 0x273243,
     band = 0x182131
   const h = watch ? -67 : -47
   sweep(
     [
+      ...(extended ? [[0, -710, 0, 82, 76, 0.42]] : []),
       [0, -380, 0, 73, 68, 0.57],
       [2, -290, -3, 65, 60, 0.97],
       [1, -238, 1, 59, 57, 0.97],
@@ -315,19 +440,20 @@ function sleeve(watch) {
     0x535969,
     42,
   )
-  sweep(
-    [
-      [0, h - 11, 0, 34, 26, 0.56],
-      [0, h + 1, 0, 32, 23, 0.76],
-      [0, -8, 0, 30, 21, 0.96],
-      [0, 4, 0, 27, 19, 0.97],
-      [0, 10, 0, 24, 17],
-      [0, 17, 0, 16, 10],
-      [0, 19, 0, 0.01, 0.01],
-    ],
-    skin,
-    22,
-  )
+  if (!extended)
+    sweep(
+      [
+        [0, h - 11, 0, 34, 26, 0.56],
+        [0, h + 1, 0, 32, 23, 0.76],
+        [0, -8, 0, 30, 21, 0.96],
+        [0, 4, 0, 27, 19, 0.97],
+        [0, 10, 0, 24, 17],
+        [0, 17, 0, 16, 10],
+        [0, 19, 0, 0.01, 0.01],
+      ],
+      skin,
+      22,
+    )
   if (watch) {
     sweep(
       [
@@ -378,6 +504,13 @@ export function arms(scene) {
   return [-1, 1].map((s) => {
     const palm = new T.Mesh(hands.idle, material),
       arm = new T.Mesh(sleeve(s < 0), material)
+    const regular = arm.geometry
+    const wrist = V(),
+      axis = V(),
+      back = V(),
+      lateral = V(),
+      frame = new T.Matrix4()
+    let longSleeve
     scene.add(palm, arm)
     palm.scale.x = s
     return {
@@ -388,19 +521,20 @@ export function arms(scene) {
         arm.visible = palm.visible = false
       },
       put(name, pos, rot, elbow) {
+        const fist = name === 'fist'
+        if (fist) hands.fist ??= clenched()
+        arm.geometry = fist ? (longSleeve ??= sleeve(s < 0, true)) : regular
         palm.geometry = hands[name]
         palm.visible = arm.visible = true
         palm.position.copy(pos)
         palm.quaternion.copy(rot)
-        const wrist = V(0, -0.061, 0).applyQuaternion(rot).add(pos)
-        const axis = wrist.clone().sub(elbow).normalize()
-        const back = V(0, 0, 1).applyQuaternion(rot)
-        const lateral = V().crossVectors(axis, back).normalize()
+        wrist.set(0, -0.061, 0).applyQuaternion(rot).add(pos)
+        axis.copy(wrist).sub(elbow).normalize()
+        back.set(0, 0, 1).applyQuaternion(rot)
+        lateral.crossVectors(axis, back).normalize()
         arm.position.copy(wrist)
-        arm.quaternion.setFromRotationMatrix(
-          new T.Matrix4().makeBasis(lateral, axis, back.crossVectors(lateral, axis)),
-        )
-        arm.scale.y = Math.max(0.9, Math.min(1.85, wrist.distanceTo(elbow) / 0.338))
+        arm.quaternion.setFromRotationMatrix(frame.makeBasis(lateral, axis, back.crossVectors(lateral, axis)))
+        arm.scale.y = fist ? 1 : Math.max(0.9, Math.min(1.85, wrist.distanceTo(elbow) / 0.338))
       },
     }
   })

@@ -58,7 +58,7 @@ Cuando tengas una porción, un café, una hamburguesa, un alfajor o una gaseosa 
 
 **1 a 6** eligen el equipo directamente, también desde el teclado numérico. Para trasladarte, abrí **M** y seleccioná el destino en la lista. **Tab** abre el selector con las seis opciones. También podés tocar la flecha junto al icono de la mira. Si elegís mientras viajás o estás en un interior, el personaje lo equipa al volver a pie a la calle con las manos libres. **Q** permite equipar o guardar en el paseo. El equipo es ficticio.
 
-En **M → Armerías** aparecen cinco puestos de suministros marcados con cuadrados celestes. Hay uno frente al Obelisco y cuatro en los barrios exteriores. Acercate a pie al mostrador y usá **E** para completar las reservas y recuperar las tres granadas de pulso, también en modo zombis. No tiene costo. Guardar el equipo con Q conserva el inventario en el paseo.
+En **M → Armerías** aparecen cinco puestos de suministros marcados con cuadrados celestes. Hay uno frente al Obelisco y cuatro en los barrios exteriores. Acercate a pie al mostrador y usá **E** para completar las reservas y recuperar las tres granadas, también en modo zombis. No tiene costo. Guardar el equipo con Q conserva el inventario en el paseo.
 
 En la calle, un impacto directo puede matar a un peatón y los que están cerca salen corriendo. La caída se comparte en la sala y el personaje puede reaparecer fuera de la vista. También reaccionan los personajes de las entrevistas, la fila de Güerrín y los eventos callejeros. Los jugadores y algunos personajes de servicio, como el vendedor de café durante el brote, quedan protegidos.
 
@@ -71,7 +71,7 @@ En la calle, un impacto directo puede matar a un peatón y los que están cerca 
 | Clic izquierdo | Disparar. Mantenelo para repetir con Ráfaga |
 | Botón derecho | Mantener la mira |
 | 1, 2, 3 | Ráfaga, Trueno y Prisma. Repetí el número seleccionado para volver a los puños |
-| 4, 5, 6 | Piñas, cuchillo de energía y granada de pulso |
+| 4, 5, 6 | Piñas, cuchillo y granada |
 | Tab o rueda | Elegir entre las seis opciones |
 | R | Recargar energía |
 | W A S D, Shift, C y Espacio | Caminar, correr, agacharte y saltar |
@@ -136,7 +136,7 @@ En la [versión en línea](https://buenos-aires-3d-dun.vercel.app/), apretá **N
 - En Corrientes podés encontrar al trapito, el limpiavidrios, un taxi que reacciona si te cruzás, la pareja que discute, un peatón que cruza a mitad de cuadra, el repartidor de Güerrín y el carrito de café de la mañana. Al detenerte cerca de un semáforo, probá bajar la ventanilla con **F** si te ofrecen limpiarla.
 - En la plaza y los alrededores buscá al músico a la gorra, al paseador con sus cinco perros, al vendedor de medias y a la familia de la quinceañera. En el semáforo de Libertad hace malabares El Relámpago, un superhéroe original con antifaz y capa.
 - En el Metrobús Norte alguien corre para alcanzar el colectivo. En la 9 de Julio circulan la ambulancia del SAME y un Fiat 147 rojo con la música fuerte. Estos dos vehículos son parte de las escenas de tránsito y no se toman con **E**.
-- Las dos visitas restantes son **Julio y el móvil** y **El inspector**. Activá el sonido y acercate a pie para escuchar las entrevistas originales. Desde **J** también podés reiniciarlas.
+- En **J** elegí **Julio y el móvil**, **El inspector** o **¿Me da agua?**. Para encontrar al vecino de anteojos, caminá 43 metros al norte del Obelisco por la plaza. Activá el sonido y acercate a pie para escuchar las entrevistas originales. Desde **J** también podés reiniciarlas.
 
 Los diálogos breves de los otros encuentros son textos originales con voces sintéticas. La sirena, el tema del 147 y la guitarra se generan en el navegador y su volumen cambia con la distancia. Los instrumentos y las voces de la calle se silencian al entrar en la pizzería o en el Obelisco.
 
@@ -211,7 +211,7 @@ El objetivo es una demo en tiempo real. Muchas fachadas, el mobiliario, los anun
 
 ## Encuentros y vehículos
 
-Los personajes son recreaciones 3D inspiradas en los videos de [Julio](https://www.youtube.com/watch?v=tS2ZvD0lcN4) y del [inspector de Crónica TV](https://www.youtube.com/watch?v=i5Vdl_unhHQ). Las caras y los gestos son aproximados. El juego reproduce preguntas y respuestas de las grabaciones originales. La edición se limita a recortar los extremos, ajustar los niveles y reducir el ruido de viento. La animación de la boca sigue los momentos en los que habla cada personaje.
+Los personajes son recreaciones 3D inspiradas en los videos de [Julio](https://www.youtube.com/watch?v=tS2ZvD0lcN4), del [inspector de Crónica TV](https://www.youtube.com/watch?v=i5Vdl_unhHQ) y del [vecino de la plaza](https://www.youtube.com/watch?v=KUq_FoQ2Lss). Las caras y los gestos son aproximados. El juego reproduce preguntas y respuestas de las grabaciones originales. La edición se limita a recortar los extremos, ajustar los niveles y reducir el ruido de viento. La animación de la boca sigue los momentos en los que habla cada personaje.
 
 - En Güerrín se escuchan 99,38 segundos del [móvil de C5N publicado por Alejandro Moreyra](https://x.com/amoreyra/status/1459564802771243011).
 - En el Metrobús se escuchan 68,76 segundos de la [entrevista de Crónica publicada por TN](https://tn.com.ar/sociedad/2023/09/09/la-vida-del-atendedor-de-boludos-la-enfermedad-que-lo-alejo-del-colectivo-y-por-que-insulto-al-periodista/).

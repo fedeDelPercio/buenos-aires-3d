@@ -194,7 +194,7 @@ export function defensa({ p, state, hands, go, toast, unlockAudio, allowed, menu
     const full = sim.full
     sim.release()
     sim.resupply()
-    const message = full ? 'Ya tenés la munición completa' : 'Munición completa · 3 granadas de pulso'
+    const message = full ? 'Ya tenés la munición completa' : 'Munición completa · 3 granadas'
     if (z.active) z.hint(message)
     else toast(message)
     if (!full) cue('energy')

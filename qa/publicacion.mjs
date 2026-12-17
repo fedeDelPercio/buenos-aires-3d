@@ -12,6 +12,7 @@ server?.prependListener('request', (_req, res) => {
 })
 const errors = []
 let browser
+let audioVecino = 0
 try {
   browser = await chromium.launch({
     channel: 'chrome',
@@ -27,6 +28,9 @@ try {
   })
   async function open(url) {
     const p = await browser.newPage({ viewport: { width: 932, height: 524 } })
+    p.on('response', r => {
+      if (r.url().endsWith('-agua.mp3') && r.ok() && r.headers()['content-type']?.startsWith('audio/')) audioVecino++
+    })
     p.on('pageerror', (e) => errors.push(e.message.slice(0, 135)))
     p.on('console', (m) => {
       if (m.type() === 'error') errors.push(m.text().split('#')[0].slice(0, 135))
@@ -61,6 +65,14 @@ try {
   await a.click('#salirSala')
   console.log('Sala, invitación y salida OK. Respuestas WebSocket:', first.count(), other.count())
   assert.ok(first.count() > 0 && other.count() > 0)
+  if (await a.locator('#crearSala').isVisible()) await a.keyboard.press('Escape')
+  await a.keyboard.press('j')
+  await a.locator('[data-scene="agua"]').click({timeout:8000})
+  await a.locator('#streetPanel').waitFor({state:'hidden', timeout:6000})
+  await a.waitForLoadState('load')
+  await a.waitForTimeout(2000)
+  assert.ok(audioVecino > 0, 'audio publicado del vecino')
+  console.log('OK · evento del vecino y audio servido desde el mismo sitio')
   assert.deepEqual(errors, [])
   console.log('OK · BAGAME, cabeceras y dos navegadores sin interfaz de diagnóstico')
 } finally {

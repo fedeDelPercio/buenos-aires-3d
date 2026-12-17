@@ -384,7 +384,21 @@ void main(){
  al.rgb=mix(livery,C.rgb*(.41+.73*livery.r),red*fx);
  if(fx>.5&&uv.y>.218&&uv.y<.283&&abs(uv.x-.50)<.23)al.rgb=vec3(.84,.84,.83);
  #elif defined(PERSON)
- if(uv.x>3.5){
+ if(uv.x< -2.5){
+    float streaks=sin(garment.x*523.+garment.y*278.+sin(garment.z*90.)*1.76);
+    float grain=hash(floor(garment.xy*448.+garment.zz*320.));
+    al.rgb*=.66+.38*smoothstep(1.6,1.76,garment.y)+.082*streaks+.19*(grain-.5);
+ }
+ else if(uv.x< -1.5){
+    // Printed cotton. Local coordinates keep the print attached to both sleeves.
+    vec2 q=vec2(garment.x+garment.z*.46,garment.y)*16.;
+    float trim=abs(fract(q.y)-.5);
+    float diamond=abs(fract(q.x)-.5)+trim;
+    float printInk=max(smoothstep(.38,.42,trim),1.-smoothstep(.055,.10,abs(diamond-.27)));
+    float collar=smoothstep(1.332,1.348,garment.y-.96*abs(garment.x));
+    al.rgb=mix(al.rgb,vec3(.96,.942,.91),max(collar,printInk*.84));
+ }
+ else if(uv.x>3.5){
     vec3 cloth=texture2D(portraits,uv-vec2(4.,0.)).rgb;
     al.rgb=mix(al.rgb,cloth*1.14,fx>30.?.988:.83);
     if(fx>31.5&&garment.z<.053){

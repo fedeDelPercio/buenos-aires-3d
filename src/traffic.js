@@ -459,7 +459,7 @@ export function traffic() {
   busGlass = pool(panes, 'windows', 32)
   obscured = pool(dark, 'mobile', 32)
   cabin = interior(pool, emit)
-  for (let i = 0; i < 18; i++) {
+  for (let i = 0; i < 19; i++) {
     human.push(pool(humanModel(i), 'person', 120))
     farHuman.push(pool(humanModel(i, false), 'person', 120))
   }
@@ -609,6 +609,10 @@ export function populateTraffic() {
   walkers.push(...outer.feet)
   const lanus = vidaLanus(segments, sueloLibre, streetRandom(7815))
   if (lanus) walkers.push(...lanus.feet)
+  // Append after both districts so existing network ids remain stable.
+  const vecino = { id: 18, x: -5.5, z: -43, a: 2.09, scale: 1.005, phase: 0, voice: 'agua' }
+  vecino.home = [vecino.x, vecino.z, vecino.a]
+  walkers.push(vecino)
   walkers.forEach((o, i) => {
     // Street encounters own slots 500–549 in calle.js.
     if (!o.chef) o.civilId = i < 499 ? i + 1 : i + 51

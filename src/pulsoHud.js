@@ -31,7 +31,7 @@ export function indicadorPulso(key, press) {
         'Clic der.|Mantener la mira',
         'R|Recargar en modo FPS',
         '1 · 2 · 3|Cambiar de equipo',
-        '4 · 5 · 6|Piñas, cuchillo y granada de pulso',
+        '4 · 5 · 6|Piñas, cuchillo y granada',
         'E|Reponer munición en una armería',
         'C|Agacharse en modo FPS',
         'Espacio|Saltar en modo FPS',

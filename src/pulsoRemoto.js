@@ -1,6 +1,7 @@
 import { T, scene, u } from './engine.js'
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 import { palette } from './pulsoModelo.js'
+import { drawProp } from './utileriaArcade.js'
 
 // World LOD of the three first-person emitters. Share the silhouette, enamel,
 // glow, length and grip anchors. Body and removable cell each use one draw.
@@ -197,42 +198,24 @@ function build(slot) {
   return root
 }
 
-// The two glowing props share one baked mesh per style across the whole room.
-// Unarmed players only need the avatar's two IK targets and the effect anchor.
+// One baked mesh per prop across all players and airborne effects.
 const gestures = []
-function gestureModel(mode) {
-  const root = new T.Group()
-  root.name = ['', 'Puños', 'Cristal', 'Orbe'][mode]
-  root.add(new T.Object3D())
-  if (mode === 1) return root
+const props = new Map()
+export function worldProp(kind) {
+  if (props.has(kind)) return props.get(kind).clone()
   const shape = parts()
-  if (mode === 2) {
-    shape.piece(new T.CylinderGeometry(15, 15, 138, 12), dark, 0, 0, 0)
-    for (const y of [-61, 55, 67])
-      shape.piece(new T.CylinderGeometry(22, 17, 9, 12), y === 55 ? alloy : 0x72faff, 0, y, 0, y !== 55)
-    const gem = new T.OctahedronGeometry(1).scale(11, 131, 24)
-    const p = gem.attributes.position
-    for (let i = 0; i < p.count; i++) {
-      const h = p.getY(i)
-      p.setY(i, h > 0 ? 163 : h < 0 ? -41 : 0)
-      if (h > 0) p.setZ(i, 13)
-    }
-    gem.computeVertexNormals()
-    shape.piece(gem, 0x2699e8, 0, 101, 0, true)
-    shape.piece(new T.CylinderGeometry(1.1, 2.1, 164, 6), 0x95ffff, 0, 182, 18, true, -0.066)
-  } else {
-    shape.piece(new T.IcosahedronGeometry(44, 1), 0x1673bb, 0, 0, 0, true)
-    for (const [r, tilt] of [
-      [48, 0.66],
-      [52, -1.14],
-    ]) {
-      shape.piece(new T.TorusGeometry(r, 4, 5, 24), dark, 0, 0, 0, false, tilt)
-      shape.piece(new T.TorusGeometry(r + 3, 1.6, 5, 24), 0x72ffff, 0, 0, 0, true, tilt)
-    }
-  }
+  drawProp(kind, (geo, color, x = 0, y = 0, z = 0) => shape.piece(geo, color, x, y, z))
   const mesh = shape.bake()
   mesh.layers.set(1)
-  root.add(mesh)
+  props.set(kind, mesh)
+  return mesh.clone()
+}
+
+function gestureModel(mode) {
+  const root = new T.Group()
+  root.name = ['', 'Puños', 'Cuchillo', 'Granada'][mode]
+  root.add(new T.Object3D())
+  if (mode !== 1) root.add(worldProp(mode === 2 ? 'blade' : 'orb'))
   return root
 }
 
@@ -272,9 +255,9 @@ function remoteGesture(rig, actor, empty) {
   } else if (orb) {
     anchor.position.y += 0.094 + 0.006 * sin(time * 3.4)
     prop.visible = !empty && t > 0.73
-    prop.scale.setScalar(ease(t, 0.73, 1))
     prop.position.copy(anchor.position)
-    prop.rotation.set(0.7 * time, 1.28 * time, 0.43)
+    prop.position.y -= 0.038
+    prop.rotation.set(0.22 - pitchArm, 0.24, 0.13)
   }
   const yaw = actor.a - 0.058 * walk * sin(stride)
   root.quaternion.setFromAxisAngle(up, yaw)
