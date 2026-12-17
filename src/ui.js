@@ -73,6 +73,10 @@ export function initUI() {
   <div id="escenas">${agenda.map(([k, title, area], i) => '<button data-scene="' + k + '"><b>' + icon(i < 2 ? 'calle' : ['fiat', 'taxi', 'same', 'ayuda', 'limpia', 'trapito'].includes(k) ? 'car' : 'pin') + '</b><span>' + title + '<small>' + area + '</small></span><em>↗</em></button>').join('')}</div>
  </div>
  <div id="controls" hidden>
+ <div class="gameIdentity">
+   ${document.querySelector('#loading .bagame')?.outerHTML || ''}
+   ${window.bagameTrailer ? '<a href="/trailer" target="_blank" rel="noopener">Ver tráiler ↗</a>' : ''}
+ </div>
  <div id="lookSetting">
    <label for="sensitivity">Sensibilidad de cámara</label>
    <output id="sensitivityValue" for="sensitivity">100 %</output>

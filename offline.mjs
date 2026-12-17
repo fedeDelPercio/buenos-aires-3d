@@ -31,5 +31,7 @@ let html = fs
     /<script type="module".*?<\/script>/,
     () => '<script>' + (preload + js).replace(/<\/script/gi, '<\\/script') + '</script>',
   )
-fs.writeFileSync('Buenos Aires.html', html)
-console.log('Buenos Aires.html', Math.round((html.length / 1024 / 1024) * 10) / 10, 'MB')
+fs.writeFileSync('BAGAME.html', html)
+// Conservar la ruta que usan las pruebas y los accesos directos anteriores.
+fs.copyFileSync('BAGAME.html', 'Buenos Aires.html')
+console.log('BAGAME.html', Math.round((html.length / 1024 / 1024) * 10) / 10, 'MB')

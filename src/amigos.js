@@ -35,7 +35,7 @@ function offset(o, seat, peers = []) {
 }
 function panel() {
   $('#amigos').innerHTML = `
- <div id="modoLocal" hidden>El archivo descargado se juega sin conexión. Para compartir una sala abrí la edición en línea.<p><a href="https://buenos-aires-3d-dun.vercel.app/" target="_blank" rel="noopener">Abrir Buenos Aires 3D en línea ↗</a></p></div>
+ <div id="modoLocal" hidden>El archivo descargado se juega sin conexión. Para compartir una sala abrí la edición en línea.<p><a href="https://buenos-aires-3d-dun.vercel.app/" target="_blank" rel="noopener">Abrir BAGAME en línea ↗</a></p></div>
  <div id="enRed">
  <label for="apodo">Tu nombre en el juego</label>
  <div class="roomRow"><input id="apodo" maxlength="18" autocomplete="off" autocapitalize="words" spellcheck="false"><button id="crearSala" class="primary">Crear sala</button></div>

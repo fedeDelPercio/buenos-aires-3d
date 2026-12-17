@@ -25,7 +25,7 @@ export const textures = {},
   groups = []
 const loader = new T.TextureLoader()
 export async function assets() {
-  const loaderText = document.querySelector('#loading')
+  const loaderText = document.querySelector('#progress')
   const total = Object.keys(textureFiles).length
   let loaded = 0
   await Promise.all(

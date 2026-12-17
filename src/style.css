@@ -387,6 +387,18 @@ input {
   font-size: 12px;
 }
 #resetLook:hover { background: #ffffff24; }
+.gameIdentity {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.gameIdentity a {
+  color: var(--accent);
+  font-weight: 700;
+  text-underline-offset: 4px;
+}
 #controls p {
   color: #d4dae2;
   line-height: 1.56;

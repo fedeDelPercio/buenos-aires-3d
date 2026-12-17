@@ -8,6 +8,7 @@ const types = {
   css: 'text/css',
   webp: 'image/webp',
   mp3: 'audio/mpeg',
+  mp4: 'video/mp4',
   jpg: 'image/jpeg',
   png: 'image/png',
   woff2: 'font/woff2',
@@ -17,7 +18,7 @@ export function host(port = 5277) {
   const site = createServer((req, res) => {
     const path = req.url.split('?')[0]
     if (path === '/api/jugar') return server.emit('request', req, res)
-    const file = path === '/' ? '/index.html' : path
+    const file = path === '/' ? '/index.html' : path === '/trailer' ? '/trailer.html' : path
     if (!/^\/(assets\/)?[\w.-]+$/.test(file) || file.includes('..')) {
       res.writeHead(404)
       res.end()

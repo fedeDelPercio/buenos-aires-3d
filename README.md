@@ -1,10 +1,10 @@
-# Buenos Aires · Obelisco
+# BAGAME · Buenos Aires en mundo abierto
 
-**[Jugar en el navegador](https://buenos-aires-3d-dun.vercel.app/)** · Compartí este enlace para abrir la demo en Vercel.
+**[Jugar en el navegador](https://buenos-aires-3d-dun.vercel.app/)** · **[Ver el tráiler](https://buenos-aires-3d-dun.vercel.app/trailer)** · [Cómo se grabó](trailer/README.md)
 
 Para equipos con poca memoria usá la [versión liviana](https://buenos-aires-3d-dun.vercel.app/?liviano). Reduce la resolución de las texturas y sombras, acorta la distancia de detalle de las fachadas desde la calle y desactiva el antialiasing. Se conecta a las mismas salas y conserva la opción al copiar la invitación.
 
-Para jugar sin conexión, generá `Buenos Aires.html` con `npm run build` y abrilo con Chrome o Edge. Para modificar el juego seguí la [guía de colaboración](CONTRIBUTING.md). Contiene el motor, el mapa, las imágenes y el audio. Funciona sin servidor ni instalación. Necesita WebGL 2 con aceleración gráfica. El audio se habilita al interactuar con la escena.
+Para jugar sin conexión, generá `BAGAME.html` con `npm run build` y abrilo con Chrome o Edge. Para modificar el juego seguí la [guía de colaboración](CONTRIBUTING.md). Contiene el motor, el mapa, las imágenes y el audio. Funciona sin servidor ni instalación. Necesita WebGL 2 con aceleración gráfica. El audio se habilita al interactuar con la escena.
 
 ![Plaza de la República al atardecer](qa/qa-final-plaza.jpg)
 

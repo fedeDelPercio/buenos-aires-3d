@@ -44,10 +44,10 @@ await build({
           'og:url': site,
           'og:type': 'website',
           'og:locale': 'es_AR',
-          'og:image': site + 'obelisco.jpg',
+          'og:image': site + 'bagame.jpg',
           'og:image:width': '1200',
           'og:image:height': '630',
-          'og:image:alt': 'La plaza y el Obelisco al atardecer en Buenos Aires 3D',
+          'og:image:alt': 'BAGAME · La Plaza de la República y el Obelisco al atardecer',
         }
         return [
           // Let the browser fetch voices at low priority while the city starts.
@@ -71,10 +71,16 @@ await build({
       },
     },
   ],
-  define: { 'window.cityFiles': JSON.stringify(files) },
+  define: { 'window.cityFiles': JSON.stringify(files), 'window.bagameTrailer': JSON.stringify('/trailer') },
   build: { outDir, emptyOutDir: true },
 })
 await writeFile(outDir + '/obelisco.jpg', await readFile('datos/obelisco-web.jpg'))
+// El tráiler se sirve aparte. Abrir una partida no descarga el video.
+const poster = await readFile('trailer/trailer.html', 'utf8')
+const logo = (await readFile('index.html', 'utf8')).match(/<svg class="bagame"[\s\S]*?<\/svg>/)[0]
+await writeFile(outDir + '/trailer.html', poster.replaceAll('{{site}}', site).replace('{{logo}}', logo))
+await copyFile('trailer/BAGAME.mp4', outDir + '/BAGAME.mp4')
+await copyFile('trailer/portada.jpg', outDir + '/bagame.jpg')
 for (const [url, bytes] of data) await writeFile(outDir + '/' + url, bytes)
 await mkdir('web-release/api', { recursive: true })
 for (const name of ['api/jugar.js', 'package-lock.json', 'package.json'])
@@ -86,6 +92,7 @@ await writeFile(
       framework: null,
       regions: ['gru1'],
       outputDirectory: 'public',
+      rewrites: [{ source: '/trailer', destination: '/trailer.html' }],
       headers: [
         {
           source: '/assets/(.*)',
