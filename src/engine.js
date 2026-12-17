@@ -141,6 +141,7 @@ export const u = {
   rain: uni(0),
   night: uni(0),
   time: uni(0),
+  broadcast: uni(0),
   haze: uni(new T.Vector3()),
   lightVP: uni(new T.Matrix4()),
   shadow: uni(depth.depthTexture),
@@ -268,6 +269,9 @@ varying vec3 P,N;varying vec2 U;varying vec4 C;
  uniform sampler2D streetEnv,wardrobe,portraits,plates,marcas;
 uniform mat4 lightVP,reflectVP;uniform sampler2D tex,reflection,normalTex,streetLight;
 uniform highp sampler2DShadow sunlightDepth;
+ #ifdef ADS
+ uniform float broadcast;
+ #endif
 float hash(vec2 p){return fract(sin(dot(p,vec2(41.23,289.1)))*4326.32);}
 #ifdef PIZZA
 float noiseFire(vec2 v){
@@ -350,6 +354,30 @@ void main(){
  #ifdef TEXTURE
  #ifdef SALON
  if(fx==1.)al*=texture2D(tex,uv);
+ #elif defined(ADS)
+ if(broadcast>.5)al*=texture2D(tex,uv);
+ else {
+   // Keep lettering in the atlas, animate the light and rotate tiles on
+   // the GPU instead of rasterizing and uploading 9 MiB every 210 ms.
+   vec2 grid=vec2(2.,4.);
+   vec2 p=vec2(uv.x,1.-uv.y)*grid;
+   vec2 base=floor(p);
+   float screen=base.x+2.*base.y;
+   float tile=mod(screen+floor(time/7.),8.);
+   vec2 st=p-base;
+   vec2 xy=st*vec2(768.,384.);
+   st.y-=sin(time*1.6)*.015625*smoothstep(.08,.21,st.y)*(1.-smoothstep(.66,.745,st.y));
+   vec2 texel=(vec2(mod(tile,2.),floor(tile*.5))+st)/grid;
+   al*=texture2D(tex,vec2(texel.x,1.-texel.y));
+   float x=384.+sin(time+screen)*300.;
+   float r=clamp((length(xy-vec2(x,160.))-10.)/450.,0.,1.);
+   float ring=abs(length(xy-vec2(x,384.))-300.);
+   float width=max(fwidth(ring),1.);
+   vec3 light=al.rgb*(1.-mix(.27,.145,r))+.27*(1.-r);
+   light=mix(light,vec3(1.),.22*(1.-smoothstep(19.-width,19.+width,ring)));
+   float letter=tile==1.?1.-smoothstep(.25,.65,al.g):smoothstep(.76,.97,min(al.r,min(al.g,al.b)));
+   al.rgb=mix(light,al.rgb,letter);
+ }
  #elif defined(COLECTIVO)
  vec3 livery=texture2D(tex,uv).rgb;
  float red=smoothstep(.09,.32,livery.r-max(livery.g,livery.b));

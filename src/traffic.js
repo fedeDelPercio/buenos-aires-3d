@@ -1119,6 +1119,13 @@ function roll(m, x, y, z, a, s, spin, size = 1) {
   rig.updateMatrix()
   m.setMatrixAt(m.count++, rig.matrix)
 }
+// Pools reserve space for peak traffic. Only the populated prefix changes.
+// A mirror or a culled pass can skip an upload, so replace stale ranges.
+function uploadActive(attr, count) {
+  attr.clearUpdateRanges()
+  attr.addUpdateRange(0, count * attr.itemSize)
+  attr.needsUpdate = true
+}
 export function drawTraffic(player, first) {
   for (let m of pools) m.count = 0
   const pos = camera.position
@@ -1277,9 +1284,9 @@ export function drawTraffic(player, first) {
   for (let m of pools) {
     m.visible = !!m.count
     if (!m.visible) continue
-    m.instanceMatrix.needsUpdate = true
-    if (m.instanceColor) m.instanceColor.needsUpdate = true
+    uploadActive(m.instanceMatrix, m.count)
+    if (m.instanceColor) uploadActive(m.instanceColor, m.count)
     if (m.geometry.attributes.gait)
-      for (const k of ['gait', 'leftGrip', 'rightGrip']) m.geometry.attributes[k].needsUpdate = true
+      for (const k of ['gait', 'leftGrip', 'rightGrip']) uploadActive(m.geometry.attributes[k], m.count)
   }
 }

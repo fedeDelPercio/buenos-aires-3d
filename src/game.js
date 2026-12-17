@@ -133,11 +133,11 @@ function resetKeys() {
 function resize() {
   let w = innerWidth,
     h = innerHeight
-  renderer.setPixelRatio(
-    Math.min(1.35, devicePixelRatio, Math.sqrt(2100000 / (w * h))) *
-      (state.quality === 'auto' ? state.scale : Number(state.quality)),
-  )
-  renderer.setSize(w, h, false)
+  const ratio = Math.min(1.35, devicePixelRatio, Math.sqrt(2100000 / (w * h))) *
+    (state.quality === 'auto' ? state.scale : Number(state.quality))
+  // setPixelRatio also calls setSize. Set the drawing buffer once so a
+  // change of adaptive resolution doesn't reallocate it twice.
+  renderer.setDrawingBufferSize(w, h, ratio)
   camera.aspect = w / h
   camera.fov = w / h < 0.9 ? 76 : 64
   camera.updateProjectionMatrix()
@@ -1113,8 +1113,8 @@ function frame(now) {
           : state.sky
     state.rain = mix(state.rain, target, Math.min(dt * 1.35, 1))
     if (Math.abs(state.rain - target) < 0.001) state.rain = target
-    if (!enLanus(p.z) && state.time - adTime > 0.21) {
-      adUpdate(state.time, fiesta.active ? fiesta.broadcast : null)
+    if (fiesta.active && !enLanus(p.z) && state.time - adTime > 0.21) {
+      adUpdate(state.time, fiesta.broadcast)
       adTime = state.time
     }
     wave(state.time)
@@ -1258,7 +1258,8 @@ export async function start() {
     p.pitch = 0.14
   }
   state.running = true
-  if (location.search.includes('qa'))
+  const localQA = location.protocol === 'file:' || ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname)
+  if (localQA && new URLSearchParams(location.search).has('qa'))
     window.demo = {
       state,
       p,

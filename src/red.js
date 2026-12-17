@@ -1,3 +1,4 @@
+import { expand } from '../online/protocol.mjs'
 // Small, full snapshots keep reconnects independent of missed packets.
 // Use the same endpoint over HTTP when a network blocks the WS upgrade.
 export const randomKey = () =>
@@ -12,19 +13,22 @@ export function conectar(room, read, receive, status) {
     timer,
     attempt = 0,
     fetching = false,
+    backoff = 0,
+    failures = 0,
     seen = 0,
     poll = false,
     retry = 0
-  const payload = (leave) => JSON.stringify(leave ? { token, room, leave } : { token, room, ...read() })
+  const payload = (leave) =>
+    JSON.stringify(leave ? { token, room, leave } : { token, room, compact: 1, ...read() })
   function accept(msg) {
     if (closed || !msg || msg.bye || msg.now < seen) return
     if (!msg.error && !msg.players) return
     last = Date.now()
     if (msg.now) seen = msg.now
-    receive(msg)
+    receive(expand(msg))
   }
   async function post() {
-    if (fetching || closed) return
+    if (fetching || closed || Date.now() < backoff) return
     fetching = true
     try {
       const response = await fetch(endpoint, {
@@ -33,8 +37,12 @@ export function conectar(room, read, receive, status) {
         body: payload(),
         signal: AbortSignal.timeout(4100),
       })
-      if (response.ok) accept(await response.json())
+      if (!response.ok) throw Error('No disponible')
+      const data = await response.json()
+      failures = 0
+      if (poll || socket?.readyState !== 1) accept(data)
     } catch {
+      backoff = Date.now() + Math.min(8000, 800 * 2 ** Math.min(4, failures++)) + Math.random() * 350
     } finally {
       fetching = false
     }
@@ -56,14 +64,15 @@ export function conectar(room, read, receive, status) {
     w.onmessage = (e) => {
       if (w !== socket || closed) return
       poll = false
-      tries = 0
+      tries = failures = backoff = 0
       accept(JSON.parse(e.data))
     }
     w.onclose = () => {
       if (w !== socket || closed) return
       socket = null
       poll = true
-      retry = Date.now() + Math.min(60000, 3000 * 2 ** Math.min(5, tries++))
+      // Spread reconnects when several clients hit a platform timeout together.
+      retry = Date.now() + Math.min(60000, 2400 * 2 ** Math.min(5, tries++)) * (0.85 + Math.random() * 0.3)
     }
   }
   function step() {
@@ -72,8 +81,10 @@ export function conectar(room, read, receive, status) {
     if (now - (last || attempt) > 3900) status('Reconectando…')
     if (socket && now - Math.max(last, attempt) > 11000) socket.close()
     if (!socket && retry < now && window.WebSocket) connect()
-    if (socket?.readyState === 1 && socket.bufferedAmount < 12000) socket.send(payload())
-    else if (poll || now - attempt > 2300) post()
+    if (socket?.readyState === 1) {
+      // A full write buffer is congestion, not a reason to open a second stream.
+      if (socket.bufferedAmount < 12000) socket.send(payload())
+    } else if (poll || now - attempt > 2300) post()
     timer = setTimeout(step, document.hidden ? 850 : poll ? 183 : 87)
   }
   connect()

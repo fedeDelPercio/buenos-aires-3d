@@ -391,7 +391,8 @@ export function brote({ p, state, sim, toast, menu, prepare, preload, exit, hurt
       u.outbreak.value = min(1, u.outbreak.value + dt * 0.72)
     }
     people.tick(dt, actors, !!s.leader)
-    art.tick(dt, actors)
+    // Keep the whole crowd for a second camera (mirrors, rain, spectator).
+    art.tick(dt, actors, !p.drive && !p.shared && !p.transit && !s.out && !state.rain)
     if (s.out && live(s.stage)) spectator()
     p.incoming = live(s.stage) ? s.incoming : null
     warnings.update(p.incoming, clock, p)

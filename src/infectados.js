@@ -812,6 +812,9 @@ export function infectados() {
   let layers
   const poses = new Map(),
     m = new T.Matrix4(),
+    vp = new T.Matrix4(),
+    view = new T.Frustum(),
+    bounds = new T.Sphere(new T.Vector3(), 3.25),
     large = new T.Vector3().setScalar(escalaTrapito)
   let frame = 0
   function clear() {
@@ -839,12 +842,16 @@ export function infectados() {
     }
     return layers
   }
-  function tick(dt, list) {
+  function tick(dt, list, singleView = false) {
     if (!list.length) return clear()
     if (!layers) warm()
     ++frame
     for (const mesh of layers) mesh.count = 0
     const eye = camera.position
+    if (singleView) {
+      camera.updateMatrixWorld()
+      view.setFromProjectionMatrix(vp.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse))
+    }
     let count = 0
     for (const q of list) {
       if (q.dead >= 2.4 || count >= capacity) continue
@@ -870,7 +877,16 @@ export function infectados() {
       const radius = (lightProfile ? 8 : 13) + (s.near ? 1 : 0)
       s.near = dx * dx + dz * dz < radius * radius
       const travel = q.runOver ? 2.25 * (1 - Math.exp(-q.dead * 5)) : 0
-      m.makeRotationY(q.a || 0).setPosition(q.x + travel * Math.sin(q.a), 0.05 + alturaLanus(q.x,q.z), q.z + travel * Math.cos(q.a))
+      const x = q.x + travel * Math.sin(q.a)
+      const y = 0.05 + alturaLanus(q.x, q.z)
+      const z = q.z + travel * Math.cos(q.a)
+      // Advance the pose even off screen. Cull only the expensive skinned
+      // geometry, with enough padding for the largest body, fall and shadow.
+      if (singleView) {
+        bounds.center.set(x, y + 0.9, z)
+        if (!view.intersectsSphere(bounds)) continue
+      }
+      m.makeRotationY(q.a || 0).setPosition(x, y, z)
       if (q.kind === TRAPITO) m.scale(large)
       insert(layers[s.near ? 0 : 1], m, q, s)
       insert(layers[2], m, q, s)

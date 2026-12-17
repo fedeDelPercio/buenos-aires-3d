@@ -83,7 +83,7 @@ await copyFile('trailer/BAGAME.mp4', outDir + '/BAGAME.mp4')
 await copyFile('trailer/portada.jpg', outDir + '/bagame.jpg')
 for (const [url, bytes] of data) await writeFile(outDir + '/' + url, bytes)
 await mkdir('web-release/api', { recursive: true })
-for (const name of ['api/jugar.js', 'package-lock.json', 'package.json'])
+for (const name of ['api/jugar.js', 'protocol.mjs', 'package-lock.json', 'package.json'])
   await copyFile('online/' + name, 'web-release/' + name)
 await writeFile(
   'web-release/vercel.json',
@@ -94,6 +94,31 @@ await writeFile(
       outputDirectory: 'public',
       rewrites: [{ source: '/trailer', destination: '/trailer.html' }],
       headers: [
+        {
+          source: '/(.*)',
+          headers: [
+            { key: 'X-Content-Type-Options', value: 'nosniff' },
+            { key: 'X-Frame-Options', value: 'DENY' },
+            { key: 'Referrer-Policy', value: 'no-referrer' },
+            { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=(), payment=(), usb=()' },
+            {
+              key: 'Content-Security-Policy',
+              value: [
+                "default-src 'self'",
+                "script-src 'self'",
+                "style-src 'self' 'unsafe-inline'",
+                "img-src 'self' data: blob:",
+                "font-src 'self' data:",
+                "media-src 'self' blob: data:",
+                "connect-src 'self' wss://buenos-aires-3d-dun.vercel.app https://api.open-meteo.com",
+                "object-src 'none'",
+                "frame-ancestors 'none'",
+                "base-uri 'none'",
+                "form-action 'self'",
+              ].join('; '),
+            },
+          ],
+        },
         {
           source: '/assets/(.*)',
           headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }],

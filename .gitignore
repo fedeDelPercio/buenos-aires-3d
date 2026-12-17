@@ -45,6 +45,8 @@ Thumbs.db
 /qa/**/*.zip
 /qa/**/*.txt
 /qa/*.json
+!/qa/mediciones-bagame.json
+!/qa/informe-bagame.html
 
 # Solo las imágenes seleccionadas en el README.
 !/qa/fps-c-accion.jpg

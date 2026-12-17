@@ -96,6 +96,10 @@ Para jugar en equipo, abrí **N**, creá una sala y compartí el enlace. Un juga
 
 ## Jugar con amigos
 
+Para difundir el juego usá [la portada pública](https://buenos-aires-3d-dun.vercel.app/). Cada grupo crea una sala privada de hasta ocho personas. El enlace que termina en `#sala=…` invita a ese grupo en particular. Evitá publicarlo en redes.
+
+El [informe de capacidad y seguridad](qa/informe-bagame.html) y las [mediciones](qa/mediciones-bagame.json) distinguen la prueba local con 128 clientes simulados del ensayo en producción con dos navegadores. Para repetir el ensayo local ejecutá `node qa/carga.mjs --compact --larga` con las dependencias instaladas. Para probar el cliente con cabeceras, ejecutá `npm run build:web` y después `node qa/publicacion.mjs`.
+
 En la [versión en línea](https://buenos-aires-3d-dun.vercel.app/), apretá **N**, elegí un nombre y hacé clic en **Crear sala**. Copiá el enlace y compartilo por privado. Quien abra el enlace entra directamente. Otra opción es pegarlo en **N** y elegir **Unirme**.
 
 - **N** muestra la lista de la sala y el botón **Ir con…** para encontrarse en la calle. Cerrá con **Esc**. Los puntos de color en el minimapa y las etiquetas identifican a los jugadores. Con **Y** podés mandar un mensaje al grupo.

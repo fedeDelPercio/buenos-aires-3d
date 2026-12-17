@@ -1,0 +1,338 @@
+{
+  "fecha": "2026-12-16",
+  "referencia": "eef7a4a",
+  "cargaInicial": {
+    "local": true,
+    "stock": true,
+    "configuredSeconds": 15,
+    "node": "v22.22.3",
+    "hash": "8911c6cd8d1d50fcefcc71b9500fd8bc2599ef46e8d6bdfbe8b083c6aaeae244",
+    "runs": [
+      {
+        "rooms": 16,
+        "size": 8,
+        "hybrid": false,
+        "players": 128,
+        "http": 0,
+        "seconds": 15.05,
+        "errors": 0,
+        "failures": [],
+        "capacityChecks": 16,
+        "latencyMs": {
+          "samples": 19713,
+          "p50": 7.12,
+          "p95": 11.78,
+          "p99": 18.74,
+          "max": 31.23
+        },
+        "wsMs": {
+          "samples": 19713,
+          "p50": 7.12,
+          "p95": 11.78,
+          "p99": 18.74,
+          "max": 31.23
+        },
+        "httpMs": {
+          "samples": 0,
+          "p50": 0,
+          "p95": 0,
+          "p99": 0,
+          "max": 0
+        },
+        "active": 128,
+        "minExpectedShare": 0.89,
+        "responsesPerSecond": 1309.74,
+        "egressMbps": 84.71,
+        "ingressMbps": 8.53,
+        "payloadBytesOut": 159371503,
+        "wear": 0,
+        "cities": 2680,
+        "pass": true,
+        "rssMB": 89.55,
+        "loopP99ms": 24.51
+      },
+      {
+        "rooms": 25,
+        "size": 4,
+        "hybrid": true,
+        "players": 100,
+        "http": 25,
+        "seconds": 15.11,
+        "errors": 0,
+        "failures": [],
+        "capacityChecks": 0,
+        "latencyMs": {
+          "samples": 13861,
+          "p50": 4.66,
+          "p95": 9.45,
+          "p99": 11.5,
+          "max": 25.23
+        },
+        "wsMs": {
+          "samples": 11868,
+          "p50": 4.79,
+          "p95": 9.37,
+          "p99": 11.18,
+          "max": 19.62
+        },
+        "httpMs": {
+          "samples": 1993,
+          "p50": 3.96,
+          "p95": 10.05,
+          "p99": 12.06,
+          "max": 25.23
+        },
+        "active": 100,
+        "minExpectedShare": 0.92,
+        "responsesPerSecond": 917.59,
+        "egressMbps": 37.97,
+        "ingressMbps": 8.52,
+        "payloadBytesOut": 71701665,
+        "wear": 0,
+        "cities": 1725,
+        "pass": true,
+        "rssMB": 91.98,
+        "loopP99ms": 24.46
+      }
+    ]
+  },
+  "cargaFinal": {
+    "local": true,
+    "stock": false,
+    "compact": true,
+    "configuredSeconds": 60,
+    "node": "v22.22.3",
+    "hash": "9ae86d938c48f4ccf4a00f376f8954bce5e1c4e62db7800eed3fd019aad2098d",
+    "runs": [
+      {
+        "rooms": 16,
+        "size": 8,
+        "hybrid": false,
+        "players": 128,
+        "http": 0,
+        "seconds": 60.05,
+        "errors": 0,
+        "failures": [],
+        "capacityChecks": 16,
+        "latencyMs": {
+          "samples": 78681,
+          "p50": 7.14,
+          "p95": 13.45,
+          "p99": 17.57,
+          "max": 70.84
+        },
+        "wsMs": {
+          "samples": 78681,
+          "p50": 7.14,
+          "p95": 13.45,
+          "p99": 17.57,
+          "max": 70.84
+        },
+        "httpMs": {
+          "samples": 0,
+          "p50": 0,
+          "p95": 0,
+          "p99": 0,
+          "max": 0
+        },
+        "active": 128,
+        "minExpectedShare": 0.89,
+        "responsesPerSecond": 1310.23,
+        "egressMbps": 57.44,
+        "ingressMbps": 8.7,
+        "payloadBytesOut": 431169201,
+        "bytesPerResponse": 5479.97,
+        "minHordeSeconds": 59.869,
+        "wear": 66529,
+        "cities": 10416,
+        "pass": true,
+        "rssMB": 114.01,
+        "loopP99ms": 24.82
+      },
+      {
+        "rooms": 25,
+        "size": 4,
+        "hybrid": true,
+        "players": 100,
+        "http": 25,
+        "seconds": 60.15,
+        "errors": 0,
+        "failures": [],
+        "capacityChecks": 0,
+        "latencyMs": {
+          "samples": 55731,
+          "p50": 5.04,
+          "p95": 10.87,
+          "p99": 14.35,
+          "max": 27.43
+        },
+        "wsMs": {
+          "samples": 47758,
+          "p50": 5.18,
+          "p95": 10.89,
+          "p99": 14.37,
+          "max": 27.43
+        },
+        "httpMs": {
+          "samples": 7973,
+          "p50": 4.02,
+          "p95": 10.72,
+          "p99": 14.17,
+          "max": 20.32
+        },
+        "active": 100,
+        "minExpectedShare": 0.92,
+        "responsesPerSecond": 926.55,
+        "egressMbps": 25.22,
+        "ingressMbps": 8.76,
+        "payloadBytesOut": 189603411,
+        "bytesPerResponse": 3402.12,
+        "minHordeSeconds": 59.832,
+        "wear": 38425,
+        "cities": 6891,
+        "pass": true,
+        "rssMB": 115.48,
+        "loopP99ms": 24
+      }
+    ]
+  },
+  "graficos": {
+    "gpu": "ANGLE (Intel, Intel(R) Iris(R) Xe Graphics (0x0000A7A1) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+    "size": [
+      1280,
+      720
+    ],
+    "antes": [
+      {
+        "name": "plaza",
+        "fps": 56.8,
+        "p50": 16.7,
+        "p95": 16.9,
+        "p99": 33.4,
+        "max": 116.8,
+        "samples": 284,
+        "over50": 1,
+        "draws": 547,
+        "triangles": 653092,
+        "passes": 2,
+        "renderCpuMs": 2.48,
+        "scale": 1,
+        "scene": "city"
+      },
+      {
+        "name": "lluvia",
+        "fps": 59.2,
+        "p50": 16.7,
+        "p95": 16.8,
+        "p99": 33.3,
+        "max": 33.4,
+        "samples": 297,
+        "over50": 0,
+        "draws": 641,
+        "triangles": 764658,
+        "passes": 2.34,
+        "renderCpuMs": 2.89,
+        "scale": 0.87,
+        "scene": "city"
+      },
+      {
+        "name": "volante",
+        "fps": 54.6,
+        "p50": 16.7,
+        "p95": 33.3,
+        "p99": 33.5,
+        "max": 33.5,
+        "samples": 273,
+        "over50": 0,
+        "draws": 661,
+        "triangles": 862028,
+        "passes": 2.41,
+        "renderCpuMs": 2.93,
+        "scale": 0.8,
+        "scene": "car"
+      },
+      {
+        "name": "horda",
+        "fps": 49.46,
+        "p50": 16.7,
+        "p95": 33.3,
+        "p99": 50,
+        "max": 200,
+        "samples": 169,
+        "over50": 1,
+        "draws": 536,
+        "triangles": 850011,
+        "passes": 2,
+        "renderCpuMs": 2.84,
+        "scale": 0.64,
+        "scene": "fight"
+      }
+    ],
+    "despues": [
+      {
+        "name": "plaza",
+        "fps": 58,
+        "p50": 16.7,
+        "p95": 16.9,
+        "p99": 33.4,
+        "max": 50.2,
+        "samples": 290,
+        "over50": 0,
+        "draws": 548,
+        "triangles": 654912,
+        "passes": 2,
+        "renderCpuMs": 2.85,
+        "scale": 1,
+        "scene": "city"
+      },
+      {
+        "name": "lluvia",
+        "fps": 57.2,
+        "p50": 16.7,
+        "p95": 16.8,
+        "p99": 33.5,
+        "max": 100,
+        "samples": 286,
+        "over50": 1,
+        "draws": 692,
+        "triangles": 809306,
+        "passes": 2.45,
+        "renderCpuMs": 3.36,
+        "scale": 1,
+        "scene": "city"
+      },
+      {
+        "name": "volante",
+        "fps": 52,
+        "p50": 16.7,
+        "p95": 33.4,
+        "p99": 50.2,
+        "max": 116.7,
+        "samples": 260,
+        "over50": 2,
+        "draws": 687,
+        "triangles": 884128,
+        "passes": 2.44,
+        "renderCpuMs": 5.18,
+        "scale": 0.83,
+        "scene": "car"
+      },
+      {
+        "name": "horda",
+        "fps": 58.53,
+        "p50": 16.7,
+        "p95": 16.8,
+        "p99": 33.4,
+        "max": 33.4,
+        "samples": 199,
+        "over50": 0,
+        "draws": 535,
+        "triangles": 829189,
+        "passes": 2,
+        "renderCpuMs": 2.5,
+        "scale": 0.73,
+        "scene": "fight"
+      }
+    ]
+  }
+}

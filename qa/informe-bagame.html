@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="es-AR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BAGAME · Capacidad y seguridad · 16 de diciembre de 2026</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101720;color:#eef2f5;font:16px/1.56 system-ui,sans-serif}
+main{max-width:1000px;margin:auto;padding:40px 5% 80px}header{display:flex;gap:16px;align-items:center;justify-content:space-between;border-bottom:1px solid #35404e;padding-bottom:14px}
+.logo{font-size:32px;letter-spacing:-2px;font-weight:1000;font-style:italic}b,a{color:#ffdc42}h1{font-size:clamp(32px,5vw,52px);letter-spacing:-.04em;line-height:1.06;margin-bottom:18px}h2{font-size:23px;letter-spacing:-.025em;margin:36px 0 12px}
+p,li,small{color:#bcc8d5}strong{color:#fff}section{display:grid;grid-template-columns:repeat(auto-fit,minmax(185px,1fr));gap:14px;margin:24px 0}
+article{border:1px solid #394758;padding:19px;border-radius:9px;background:#192330}article strong{font-size:34px;display:block;line-height:1.25}article span{color:#8ce6c7;font-size:14px}div{overflow:auto}table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:15px}td,th{text-align:left;padding:11px 13px;border-bottom:1px solid #35404e;vertical-align:top}th{color:#ffdc42;background:#192330}code{overflow-wrap:anywhere;color:#d5e3f6}li{margin-bottom:8px}
+@media print{body,th,article{background:white}p,body,code,th,strong,li,b,a,article span,small{color:#141d29}main{padding:0}tr,article{break-inside:avoid}}
+</style>
+<main>
+<header><span class="logo"><b>BA</b>GAME</span><small>16 de diciembre de 2026 · Verificación posterior a los cambios</small></header>
+<h1>Capacidad para el lanzamiento</h1>
+<p>El mismo enlace público sirve a todos. Cada grupo crea su propia sala de hasta ocho integrantes. Solo quienes tengan la invitación deben recibir la dirección con <code>#sala=</code>.</p>
+<section>
+<article><strong>128</strong>clientes simultáneos<br><span>16 salas locales completas</span></article>
+<article><strong>0 errores</strong>en 134.412 respuestas<br><span>Dos ensayos de un minuto</span></article>
+<article><strong>4 → 0</strong>paquetes con avisos de npm<br><span>Servidor de salas también en 0</span></article>
+<article><strong>58,5 FPS</strong>en la horda de nivel 5<br><span>Antes, 49,5 FPS en el mismo equipo</span></article>
+</section>
+<h2>Qué se comprobó</h2>
+<p><strong>Capacidad local aprobada. Producción con observaciones.</strong> Los clientes de carga ejecutaron el protocolo real sobre una instancia local de Node 22.22.3, con 46 zombis por sala, estados de ciudad y daño compartido. Los tiempos incluyen la ida y vuelta local. No incluyen Internet, la GPU de cada equipo ni el reparto real de Vercel.</p>
+<div><table><thead><tr><th>Jugadores</th><th>Salas</th><th>Transporte</th><th>Respuestas</th><th>p95</th><th>p99</th><th>Errores</th></tr></thead>
+<tbody><tr><td>128</td><td>16 × 8</td><td>128 WebSocket</td><td>78.681</td><td>13,45 ms</td><td>17,57 ms</td><td>0</td></tr>
+<tr><td>100</td><td>25 × 4</td><td>75 WebSocket y 25 HTTP</td><td>55.731</td><td>10,87 ms</td><td>14,35 ms</td><td>0</td></tr></tbody></table></div>
+<p>p95 significa que el 95 % de las respuestas llegó dentro de ese plazo. Se comprobó la identidad de los participantes, la evolución de las hordas y que las 16 salas completas rechazaran al noveno integrante. Cada cliente mantuvo al menos el 89 % de la cadencia objetivo en la primera prueba y el 92 % en la segunda.</p>
+<p><strong>Tráfico de salida.</strong> En el ensayo de 128, el cuerpo medio pasó de 8.085 a 5.480 bytes por respuesta, un 32 % menos. Con 100 pasó de 5.173 a 3.402, un 34 % menos. La referencia duró 15 segundos por escenario y omitió el daño porque el código anterior lo rechazaba. En el ensayo final se lo incluyó. La mejora fue de volumen, la latencia p95 local aumentó levemente respecto de los 11,78 y 9,45 ms de referencia.</p>
+<p>Con 128 jugadores se midieron 57,44 Mbit/s de salida de datos del juego. Sostener esa intensidad durante una hora equivaldría a unos 25,85 GB de JSON antes de cabeceras, carga inicial, caché y video. Es una extrapolación del ensayo. No indica el consumo facturado ni el saldo disponible del plan.</p>
+<h2>Seguridad y estabilidad</h2>
+<p><strong>Con observaciones.</strong> Revisión defensiva de la aplicación anónima y del canal de salas. Se informan controles y conteos verificables. La revisión no constituye una certificación de seguridad ni una prueba de intrusión.</p>
+<div><table><thead><tr><th>Control</th><th>Cambio y verificación</th></tr></thead><tbody>
+<tr><td>Estado de autos</td><td>Una actualización válida de desgaste devolvía HTTP 400. Se compartió la validación de listas en <code>online/api/jugar.js</code>. La misma actualización devuelve 200 y llega a los demás jugadores.</td></tr>
+<tr><td>Acceso y límites · OWASP A01/A04</td><td>Origen antes de abrir WebSocket, JSON y tamaño por bytes, límites de cadencia, altas y conexiones por instancia. Se probaron origen, formato, identidad, aislamiento, cupo, salida y reconexión. Los límites toleran redes compartidas. No se simuló un ataque de denegación de servicio.</td></tr>
+<tr><td>Datos y nombres · A03</td><td>La respuesta solo incluye campos permitidos. Se restauran valores vacíos al cambiar de estado. El texto de interacción se construye con nodos de texto. Las pruebas verificaron que no se transmita el token privado y que las salas no mezclen jugadores.</td></tr>
+<tr><td>Navegador · A05</td><td>Se verificaron en producción CSP, DENY, nosniff, no-referrer y permisos restringidos en /, /trailer y /api/jugar. HSTS y no-store en la API ya existían. La interfaz de diagnóstico se restringió al entorno local. La política permite estilos en línea que usa la interfaz.</td></tr>
+<tr><td>Dependencias · A06</td><td>Cuatro paquetes del entorno de desarrollo y preparación de recursos tenían avisos. Se actualizaron Vite 7.3.8, esbuild 0.28.2, sharp 0.35.6 y fast-xml-parser 5.12.1. Segundo npm audit sin avisos en la raíz ni en online. Los avisos de herramientas locales no prueban una exposición del servidor publicado.</td></tr>
+<tr><td>Credenciales</td><td>Revisión de rutas sensibles y patrones comunes en el código y la documentación de los tres commits iniciales, sin coincidencias. No cubre credenciales arbitrarias, binarios ni la configuración privada de terceros.</td></tr>
+</tbody></table></div>
+<h2>Fluidez en Chrome</h2>
+<p>Intel Iris Xe a 1280 × 720, calidad adaptativa. Muestras de cinco segundos, o 3,4 segundos de combate activo. Los avisos se animan en la GPU. Se transfieren solo las instancias activas, evitando además el doble redimensionamiento y el dibujo de zombis fuera de cámara cuando no hay reflejos.</p>
+<div><table><thead><tr><th>Escena</th><th>FPS antes → después</th><th>p95 de cuadro</th><th>Escala interna</th></tr></thead><tbody>
+<tr><td>Plaza</td><td>56,8 → 58</td><td>16,9 → 16,9 ms</td><td>1 → 1</td></tr>
+<tr><td>Lluvia a pie</td><td>59,2 → 57,2</td><td>16,8 → 16,8 ms</td><td>0,87 → 1</td></tr>
+<tr><td>Al volante con lluvia</td><td>54,6 → 52</td><td>33,3 → 33,4 ms</td><td>0,80 → 0,83</td></tr>
+<tr><td>Horda activa</td><td>49,46 → 58,53</td><td>33,3 → 16,8 ms</td><td>0,64 → 0,73</td></tr>
+</tbody></table></div>
+<p>La horda mostró la mejora más clara. Bajo lluvia aumentó la resolución interna con una leve baja de FPS. Hubo un cuadro de 116,7 ms al volante. Las pruebas no garantizan fluidez en todos los dispositivos.</p>
+<h2>Producción y límites</h2>
+<p>Se comprobó la invitación, entrada y salida con dos navegadores conectados por WebSocket en el enlace publicado. En local también pasaron cuatro ocupantes, sesión de zombis, acompañante, cambio de barrio, daño y evacuación. La prueba de dos instancias usó una caché simulada.</p>
+<p>Una invitación compartida da acceso a su sala. La simulación confía parcialmente en los clientes y el anfitrión. No hay validación competitiva completa. Las reservas entre instancias no son transacciones atómicas. La <a href="https://vercel.com/docs/runtime-cache">caché regional de Vercel</a> es temporal y las <a href="https://vercel.com/docs/functions/websockets">conexiones pueden cambiar de instancia al reconectar</a>. No se ensayaron 100 conexiones públicas simultáneas. Revisá los indicadores de tráfico y errores de Vercel durante el lanzamiento.</p>
+<h2>Repetir la verificación</h2>
+<ul>
+<li>Instalá las dependencias de la raíz y de online. Compilá con <code>npm run build:web</code>.</li>
+<li>Ejecutá <code>node qa/carga.mjs --compact --larga</code> sin otros procesos de carga. El ensayo está restringido a loopback. <a href="mediciones-bagame.json">Mediciones de referencia y finales</a>.</li>
+<li>Repetí <code>node qa/contrato-salas.mjs</code>, <code>node qa/publicacion.mjs</code> y <code>node qa/fluidez.mjs prueba</code>. Para las dos primeras usá Node 22.15 o posterior de la rama 22 y Chrome.</li>
+<li>Referencias de diseño en la <a href="https://cheatsheetseries.owasp.org/cheatsheets/WebSocket_Security_Cheat_Sheet.html">guía de seguridad de WebSocket de OWASP</a> y los <a href="https://vercel.com/docs/functions/limitations">límites de Vercel Functions</a>.</li>
+</ul></main>
+</html>

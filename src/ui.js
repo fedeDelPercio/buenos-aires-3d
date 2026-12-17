@@ -480,8 +480,14 @@ export function drawUI(p, state, action, audio) {
   $('#interact').classList.toggle('exit', !!(p.drive || p.shared))
   $('#hud').toggleAttribute('data-passenger', !!p.shared)
   if (oldAction !== action) {
-    $('#interact').innerHTML = action ? '<kbd>E</kbd>' + action : ''
-    $('#interact').hidden = !action
+    const interact = $('#interact')
+    interact.replaceChildren()
+    if (action) {
+      const key = document.createElement('kbd')
+      key.textContent = 'E'
+      interact.append(key, String(action))
+    }
+    interact.hidden = !action
     oldAction = action
   }
   $('#guide').hidden = !!p.change

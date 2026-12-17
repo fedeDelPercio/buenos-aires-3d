@@ -17,6 +17,7 @@ import {
   strip,
   poly,
   textures,
+  u,
   rect,
   scene,
 } from './engine.js'
@@ -469,6 +470,9 @@ function buildings() {
   storefronts(candidates, map.poi, label)
 }
 export function adUpdate(t, broadcast=null) {
+  // One upload for the regular deck. The shader selects and animates its
+  // eight tiles. Live football broadcasts still own the entire atlas.
+  u.broadcast.value = broadcast ? 1 : 0
   let c = adCanvas
   const decks = [
     ['Coca-Cola', '#cf0514', 'Destapá la felicidad'],
@@ -481,7 +485,7 @@ export function adUpdate(t, broadcast=null) {
     ['Claro', '#f22216', 'Conectados'],
   ]
   for (let i = 0; i < 8; i++) {
-    const [str, bg, line] = decks[(i + Math.floor(t / 7)) % 8]
+    const [str, bg, line] = decks[i]
     c.save()
     c.translate((i % 2) * 768, Math.floor(i / 2) * 384)
     c.beginPath()
@@ -490,23 +494,10 @@ export function adUpdate(t, broadcast=null) {
     if(broadcast){broadcast(c,i);c.restore();continue}
     c.fillStyle = bg
     c.fillRect(0, 0, 768, 384)
-    let k = 384 + Math.sin(t + i) * 300
-    let l = c.createRadialGradient(k, 160, 10, k, 160, 460)
-    l.addColorStop(0, '#ffffff45')
-    l.addColorStop(1, '#00000025')
-    c.fillStyle = l
-    c.fillRect(0, 0, 768, 384)
-    c.globalAlpha = 0.22
-    c.strokeStyle = '#fff'
-    c.lineWidth = 38
-    c.beginPath()
-    c.arc(k, 384, 300, 0, TAU)
-    c.stroke()
-    c.globalAlpha = 1
     c.textAlign = 'center'
     c.fillStyle = str === 'BA' ? '#141e20' : 'white'
     c.font = str === 'Coca-Cola' || str === 'Havanna' ? 'italic bold 145px Georgia' : '900 164px Arial'
-    c.fillText(str, 384, 231 + Math.sin(t * 1.6) * 6, 680)
+    c.fillText(str, 384, 231, 680)
     c.font = 'bold 32px Arial'
     c.fillText(line, 384, 316, 700)
     c.restore()

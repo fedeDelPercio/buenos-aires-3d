@@ -279,7 +279,8 @@ export function multijugador({ state, p, toast, menu, fiesta, go, unlockAudio })
         toast('El asiento ya no está disponible')
       }
     }
-    $('#grupo').textContent = roster.length + '/8 · N'
+    const group = $('#grupo'), count = roster.length + '/8 · N'
+    if (group.textContent !== count) group.textContent = count
     if (performance.now() > copiedUntil) tell('En línea · ' + roster.length + ' de 8')
     for (const q of roster) {
       const old = targets.get(q.uid)?.say
