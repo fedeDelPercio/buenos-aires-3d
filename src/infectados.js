@@ -588,6 +588,7 @@ uniform vec3 sun,haze,pulsoTinte;
 uniform float day,night,gold,rain,clouds;
 uniform vec4 pulsoLuz;
 uniform sampler2D portraits, outfits, streetLight;
+uniform vec4 streetFrame;
 uniform mat4 lightVP;
 uniform highp sampler2DShadow sunlightDepth;
 varying vec3 pos,N,rest;
@@ -731,7 +732,7 @@ void main(){
   vec3 sky=mix(vec3(.747,.795,.838),vec3(.32,.403,.505),night);
   vec3 ambient=sky*(.79+.21*n.y);
   vec3 sunlight=mix(vec3(.54,.53,.495),vec3(.89,.59,.337),gold);
-  vec4 street=texture2D(streetLight,(pos.z>3000.?(pos.xz-vec2(0.,3600.))/768.:pos.xz/3328.)+.5);
+  vec4 street=texture2D(streetLight,(pos.xz-streetFrame.xy)/streetFrame.zw+.5);
   vec3 bounce=(street.r*vec3(.63,.492,.29)+street.a*vec3(.71,.41,.16))*(night+gold*.17);
   vec3 col=al*(ambient+bounce+sunlight*day*lit*direct*(1.-overcast*.85));
   float rim=pow(1.-max(0.,dot(n,view)),3.);

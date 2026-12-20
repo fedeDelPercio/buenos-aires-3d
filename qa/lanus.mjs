@@ -1,5 +1,6 @@
 import { check } from './lanus-browser.mjs'
 import assert from 'node:assert/strict'
+import { baseLanus } from '../src/lanusPlano.js'
 await check(async ({ open, until, shot, state, mark, errors }) => {
   const a = await open()
   const press = (key) => a.keyboard.press(key)
@@ -35,8 +36,8 @@ await check(async ({ open, until, shot, state, mark, errors }) => {
   await a.waitForSelector('#dest[data-lanus]')
   await shot(a, 'mapa-lanus')
   const stops = await a
-    .locator('#dest button')
-    .evaluateAll((list) => list.slice(-7).map((b) => Number(b.dataset.to)))
+    .locator('#dest button[data-group="lanus"]')
+    .evaluateAll((list) => list.slice(0,7).map((b) => Number(b.dataset.to)))
   console.log(stops)
   await a.click('#z-travel')
   await until(a, () => demo.p.z < 3100)
@@ -55,27 +56,27 @@ await check(async ({ open, until, shot, state, mark, errors }) => {
     [94, 6.8],
   ]) {
     mark('Cruce ' + t)
-    await a.evaluate((t) => {
+    await a.evaluate(([t,base]) => {
       Object.assign(demo.p, {
         x: -2 - 0.96 * 32 - 0.28 * t,
-        z: 3600 - 0.28 * 32 + 0.96 * t,
+        z: base - 0.28 * 32 + 0.96 * t,
         a: Math.atan2(0.96, 0.28),
         pitch: 0,
       })
-    }, t)
+    }, [t,baseLanus])
     await press('Shift')
     await a.keyboard.down('w')
-    const lateral = () => (demo.p.x + 2) * 0.96 + (demo.p.z - 3600) * 0.28
-    await until(a, () => (demo.p.x + 2) * 0.96 + (demo.p.z - 3600) * 0.28 > -9)
+    const lateral = (base) => (demo.p.x + 2) * 0.96 + (demo.p.z - base) * 0.28
+    await until(a, base => (demo.p.x + 2) * 0.96 + (demo.p.z - base) * 0.28 > -9,baseLanus)
     await a.keyboard.up('w')
     const y = await a.evaluate(() => demo.p.y)
     console.log('Altura', y)
     assert(Math.abs(y - 1.715 - rise) < 0.12)
     await shot(a, 'sur-cruce' + t)
     await a.keyboard.down('w')
-    await until(a, () => (demo.p.x + 2) * 0.96 + (demo.p.z - 3600) * 0.28 > 30)
+    await until(a, base => (demo.p.x + 2) * 0.96 + (demo.p.z - base) * 0.28 > 30,baseLanus)
     await a.keyboard.up('w')
-    console.log('Cruce completo', await a.evaluate(lateral))
+    console.log('Cruce completo', await a.evaluate(lateral,baseLanus))
   }
   assert.deepEqual(errors, [])
   console.log('Lanús OK')

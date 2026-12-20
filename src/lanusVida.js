@@ -1,4 +1,6 @@
 import { baseLanus, enLanus, via } from './lanusPlano.js'
+import { lanusMapa } from './lanusMapa.js'
+import { inter, intervalo } from './lanusGeografia.js'
 
 // Each carriageway in the OSM extract follows its actual direction of flow.
 // Continue past the playable boundary so a car never turns around at the kerb.
@@ -7,14 +9,13 @@ export function vidaLanus(segments, libre, random) {
   if (!roads.length) return
   const lanes = [],
     feet = [],
-    parked = []
+    parked = [],
+    addedLanes = []
   for (const dir of [1, -1]) {
     const stretches = roads
       .filter(
         (s) =>
-          (s.Z - s.z) * dir > 0 &&
-          Math.min(s.z, s.Z) < baseLanus + 270 &&
-          Math.max(s.z, s.Z) > baseLanus - 270,
+          (s.Z - s.z) * dir > 0 && Math.min(s.z, s.Z) < baseLanus + 270 && Math.max(s.z, s.Z) > baseLanus - 270,
       )
       .sort((a, b) => dir * (a.z - b.z))
     if (!stretches.length) continue
@@ -102,5 +103,78 @@ export function vidaLanus(segments, libre, random) {
     if ([-1, 0, 1].every((s) => libre(x, baseLanus + z + s * (bus ? 4.8 : 1.5), bus ? 1.55 : 1.28)))
       parked.push({ x, z: baseLanus + z, angle, id, bus })
   }
-  return { lanes, parked, feet }
+  // Complete each 1-way branch beyond the original station traffic loops.
+  // Use the actual OSM sequence, including the change of bearing near Casares.
+  function path(name, dir, byX, bounds) {
+    const axis = byX ? 0 : 1
+    const parts = []
+    for (const [street, a, b, width, ped, one] of lanusMapa.avenues) {
+      if (!street.includes(name) || ped) continue
+      const clip = intervalo(a, b, bounds)
+      if (!clip || Math.abs(a[axis] - b[axis]) < 0.1) continue
+      const reverse = (b[axis] - a[axis]) * dir < 0
+      if ((one === 1 && reverse) || (one === -1 && !reverse)) continue
+      const q = inter(a, b, clip[reverse ? 1 : 0])
+      const p = inter(a, b, clip[reverse ? 0 : 1])
+      const len = Math.hypot(p[0] - q[0], p[1] - q[1])
+      if (len < 0.25) continue
+      // Shift to the appropriate side of the two-way carriageway only.
+      const inset = one ? 0 : Math.min(2.3, width * 0.22)
+      const dx = ((p[1] - q[1]) * -inset) / len,
+        dz = ((p[0] - q[0]) * inset) / len
+      parts.push([q, p, at(q[0] + dx, q[1] + dz), at(p[0] + dx, p[1] + dz)])
+    }
+    parts.sort((a, b) => dir * (a[0][axis] - b[0][axis]))
+    const chains = []
+    let chain = [],
+      prev
+    for (const [q, p, A, B] of parts) {
+      if (prev && Math.hypot(q[0] - prev[0], q[1] - prev[1]) > 9) {
+        if (chain.length > 1) chains.push(chain)
+        chain = []
+      }
+      if (!chain.length || Math.hypot(A[0] - chain.at(-1)[0], A[1] - chain.at(-1)[1]) > 0.25) chain.push(A)
+      chain.push(B)
+      prev = p
+    }
+    if (chain.length > 1) chains.push(chain)
+    const length = (row) =>
+      row.reduce((d, p, i) => (i ? d + Math.hypot(p[0] - row[i - 1][0], p[1] - row[i - 1][1]) : 0), 0)
+    const best = chains.sort((a, b) => length(b) - length(a))[0]
+    if (best && length(best) >= 275) addedLanes.push(best)
+  }
+  path('25 de Mayo', 1, true, [-1445, -280, -345, 115])
+  path('Yrigoyen', -1, false, [-155, -1340, 10, -345])
+  path('Yrigoyen', 1, false, [-169, -1340, 10, -345])
+
+  // Small flows on the avenues. Paths are broken before planting beds,
+  // signals and crossings using the same test as the old station sidewalks.
+  for (const s of segments) {
+    if (!s.lanusExtra || !/25 de Mayo|Gobernador Carlos Casares|Quindimil|Yrigoyen/.test(s.name)) continue
+    const len = Math.hypot(s.X - s.x, s.Z - s.z)
+    if (len < 28) continue
+    for (const side of [-1, 1]) {
+      const edge = side * (s.w * 0.5 + 1.72)
+      const point = (t) => [s.x + s.ax * t + s.az * edge, s.z + s.az * t - s.ax * edge]
+      walk(point(6), point(len - 6), 27)
+    }
+  }
+
+  const parking = [-1278, -915, -711, -481]
+  for (const x of parking) {
+    const row = lanusMapa.avenues.find(
+      ([name, a, b]) => name.includes('25 de Mayo') && x >= Math.min(a[0], b[0]) && x <= Math.max(a[0], b[0]),
+    )
+    if (!row) continue
+    const [, a, b, w] = row
+    const dx = b[0] - a[0],
+      dz = b[1] - a[1]
+    const len = Math.hypot(dx, dz)
+    const yaw = Math.atan2(dx, dz)
+    const z = baseLanus + a[1] + ((x - a[0]) / dx) * dz
+    const px = x + (dz / len) * (w * 0.5 - 0.85),
+      pz = z - (dx / len) * (w * 0.5 - 0.85)
+    if (libre(px, pz, 1.28)) parked.push({ x: px, z: pz, angle: yaw, id: [29, 28, 27, 0][parking.indexOf(x)] })
+  }
+  return { lanes, addedLanes, parked, feet }
 }

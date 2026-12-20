@@ -1,5 +1,6 @@
 import { Batch, T, PI, rect, canvasTex, camera, material, scene, textures } from './engine.js'
 import { humanModel } from './personas.js'
+import { baseLanus } from './lanusPlano.js'
 
 // Local x points east across the track bed. Positive z follows the line south.
 // OpenStreetMap ways 23531465, 28057605, 303129282 and 160067712, straightened
@@ -582,7 +583,7 @@ function roca() {
       mat.uniforms = src.uniforms
       mat.fragmentShader = src.fragmentShader.replace(
         'void main(){',
-        'void main(){ if(abs(dot(P.xz-vec2(-2.,3600.),vec2(-.28,.96)))>294.) discard;',
+        `void main(){ if(abs(dot(P.xz-vec2(-2.,${baseLanus}.),vec2(-.28,.96)))>294.) discard;`,
       )
       clipped.set(src, mat)
     }
@@ -593,7 +594,7 @@ function roca() {
 export function construirEstacion() {
   if (station) return
   station = group(scene)
-  station.position.set(-2, 0, 3600)
+  station.position.set(-2, 0, baseLanus)
   station.rotation.y = -Math.asin(0.28)
   station.visible = false
   station.name = 'Estación Lanús'
@@ -627,9 +628,9 @@ const distance = (t) => (t > 16 ? 160 + (t - 16) * 20 : 0.625 * t * t)
 export function animarTren(time) {
   if (!station) return
   const { x, z } = camera.position
-  station.visible = Math.abs(z - 3600) < 755 && Math.abs(x) < 640
+  station.visible = Math.abs(z - baseLanus) < 755 && Math.abs(x) < 640
   if (!station.visible) return
-  waiting.visible = Math.hypot(x, z - 3600) < 235
+  waiting.visible = Math.hypot(x, z - baseLanus) < 235
   const phase = (time + 23) % 78
   train.position.z = phase < 28 ? distance(28 - phase) : phase > 46 ? -distance(phase - 46) : 0
   train.visible = Math.abs(train.position.z) < 385

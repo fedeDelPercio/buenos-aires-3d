@@ -1,3 +1,5 @@
+import { corredor, enCorredor, nombreCorredor } from './corredorPlano.js'
+
 // Las ocho filas nuevas nacen en las intersecciones de Córdoba, Rivadavia,
 // Paraná y Florida. La misma cuadrícula alimenta el dibujo y la circulación.
 // Extend the old street indices in both directions, preserving existing addresses.
@@ -152,15 +154,19 @@ for (let i = 4; i <= 15; i++) {
 export const outerAxis = extraAxes.length
 for (const j of [-4, -3, -2, -1, 17, 18, 19, 20]) axis(false, j, firstStreet, lastX)
 for (const i of [-4, -3, -2, -1, 20, 21, 22, 23]) axis(true, i, firstStreet, lastZ)
+export const tramoReemplazado = ({x,z,X,Z}) => {
+  const u=(x+X)/2
+  return u>corredor.west+1&&u<corredor.east-1&&enCorredor(u,(z+Z)/2)
+}
 
 export const barrios = [
   ['Parque del Norte', 11, 1, 'Jardines y glorieta'],
   ['Distrito del Río', 17, 7, 'Torre del reloj'],
-  ['Feria del Sur', 7, 14, 'Puestos al aire libre'],
+  ['Feria del Sur', 2, 14, 'Puestos al aire libre'],
   ['Mercado del Oeste', 1, 8, 'Galerías del mercado'],
   ['Parque de los Arcos', 6, -3, 'Galería de ladrillo'],
   ['Paseo del Faro', 21, 10, 'Faro de la ribera'],
-  ['Plaza del Tango', 13, 18, 'Anfiteatro al aire libre'],
+  ['Plaza del Tango', 17, 18, 'Anfiteatro al aire libre'],
   ['Jardín del Sol', -3, 5, 'Escultura solar'],
 ].map(([name, i, j, detail]) => {
   const [x, z] = point(i, j)
@@ -188,6 +194,7 @@ function inside(x, z, pad = 0) {
 }
 export function zona(x, z) {
   if (inside(x, z, 5)) return 'SAN NICOLÁS'
+  if (enCorredor(x,z)) return nombreCorredor(x,z)
   if (Math.abs(x) / LIM_X > Math.abs(z) / LIM_Z) return x < 0 ? 'SECTOR OESTE' : 'SECTOR ESTE'
   return z < 0 ? 'SECTOR NORTE' : 'SECTOR SUR'
 }
@@ -222,9 +229,9 @@ export function coreMap(data) {
     }
     if (part.length > 1) streets.push([name, part, type, n])
   }
-  for (const [dir, x, X] of [
-    ['Sur', 24, -4],
-    ['Norte', 9, -19],
+  for (const [dir, x] of [
+    ['Sur', 24],
+    ['Norte', 9],
   ]) {
     const name = 'Metrobús 9 de Julio (' + dir + ')'
     const pts = streets
@@ -235,12 +242,6 @@ export function coreMap(data) {
     streets.push([
       name,
       [pts[0], ...[3, 2, 1, 0, -1, -2, -3, -4].map((j) => [x, point(9, j)[1]]), [x, -LIM_Z - 43]],
-      'service',
-      1,
-    ])
-    streets.push([
-      name,
-      [pts.at(-1), ...[13, 14, 15, 16, 17, 18, 19, 20].map((j) => [X, point(9, j)[1]]), [X, LIM_Z + 43]],
       'service',
       1,
     ])
@@ -279,17 +280,23 @@ export function buildExtension(scene) {
     lights.push([X, 7.7, Z])
     barrier(x, z, x, z, 0.13)
   }
-  segments.push(...extraRoads)
+  segments.push(...extraRoads.filter(s=>!tramoReemplazado(s)))
   for (const row of extraAxes) {
-    const { name, x, z, w } = row[0]
-    map.streets.push([
-      name,
-      [[x, z], ...row.map(({ X, Z }) => [X, Z])],
-      w > 12 ? 'secondary' : 'residential',
-      w > 12 ? 4 : 3,
-    ])
+    let part = []
+    const append = () => {
+      if(!part.length)return
+      const {name,x,z,w}=part[0]
+      map.streets.push([name,[[x,z],...part.map(({X,Z})=>[X,Z])],w>12?'secondary':'residential',w>12?4:3])
+      part=[]
+    }
+    for(const s of row) {
+      if(tramoReemplazado(s))append()
+      else part.push(s)
+    }
+    append()
   }
   for (const [i, { x, z, X, Z, ax, az, w }] of extraRoads.entries()) {
+    if(tramoReemplazado({x,z,X,Z}))continue
     const len = Math.hypot(X - x, Z - z)
     const wide = w > 12,
       vertical = az > 0.9
@@ -324,6 +331,7 @@ export function buildExtension(scene) {
       if (i >= 4 && i <= 15 && j >= 4 && j <= 12) continue
       if (![-2, 2, 17, 22].includes(i) && ![-2, 2, 14, 19].includes(j)) continue
       const [x, z] = point(i, j)
+      if(enCorredor(x,z))continue
       const dx = width(true, i) * 0.5 + 0.8,
         dz = width(false, j) * 0.5 + 0.8
       signal(x + dx, z - dz, 0, false)
@@ -332,6 +340,7 @@ export function buildExtension(scene) {
   for (let i = firstStreet; i < lastX; i++)
     for (let j = firstStreet; j < lastZ; j++) {
       if (i >= 4 && i < 15 && j >= 4 && j < 12) continue
+      if (i >= 4 && i < 15 && j >= 12) continue
       const landmark = barrios.find((b) => b.i === i && b.j === j)
       if (landmark) plaza(scene, landmark, tree, lamp)
       else if (i >= 8 && i <= 10) boulevard(scene, i, j, tree)
@@ -853,7 +862,8 @@ function perimeter(scene) {
   }
   for (let i = firstStreet; i < lastX; i++) {
     edge(i + 1, firstStreet, i, firstStreet, 0, -1)
-    edge(i, lastZ, i + 1, lastZ, 0, 1)
+    const [x] = point(i,lastZ)
+    if(x<corredor.west || x>=corredor.east) edge(i, lastZ, i + 1, lastZ, 0, 1)
   }
   for (let j = firstStreet; j < lastZ; j++) {
     edge(firstStreet, j, firstStreet, j + 1, -1, 0)

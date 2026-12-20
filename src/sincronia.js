@@ -6,7 +6,11 @@ const delta = (a, b, len) => ((a - b + len * 1.5) % len) - len * 0.5
 export function ciudadCompartida(p) {
   const fleet = routes.flatMap((r) => r.cars.map((car) => [r, car]))
   const feet = walkers.filter((w) => w.p && w.len && !w.staged)
-  const size = fleet.length + feet.length
+  const carBytes = fleet.length * 2
+  const size = carBytes + feet.length
+  // Preserve five-centimetre increments on the smaller routes. Long
+  // routes use the whole word without wrapping at the old 3276 m limit.
+  const carScale = fleet.map(([r])=>Math.min(20,65534/r.len))
   let owner,
     seq = 0,
     sent = -Infinity,
@@ -24,13 +28,19 @@ export function ciudadCompartida(p) {
   function pack() {
     if (performance.now() - sent < 590) return
     sent = performance.now()
-    const data = new Uint16Array(size)
-    let j = 0
-    for (const [, o] of fleet) data[j++] = free(o) ? Math.round(20 * o.t) : 65535
+    const data = new Uint8Array(size)
+    const cars = new Uint16Array(data.buffer,0,fleet.length)
+    for(let i=0;i<fleet.length;i++) {
+      const [,o]=fleet[i]
+      cars[i]=free(o)?Math.min(65534,Math.max(0,Math.round(carScale[i]*o.t))):65535
+    }
+    let j=carBytes
     for (const w of feet)
       data[j++] =
-        w.fallTime == null && !w.recover && !w.flee && !w.down && !w.absent ? Math.round(w.t * 20) : 65535
-    return btoa(String.fromCharCode(...new Uint8Array(data.buffer)))
+        w.fallTime == null && !w.recover && !w.flee && !w.down && !w.absent
+          ? Math.min(254,Math.max(0,Math.round(254*w.t/(w.len*2))))
+          : 255
+    return btoa(String.fromCharCode(...data))
   }
   function clear() {
     for (const [, v] of fleet) v.pace = 1
@@ -47,8 +57,8 @@ export function ciudadCompartida(p) {
     } catch {
       return
     }
-    if (bytes.length !== size * 2) return
-    const data = new Uint16Array(bytes.buffer)
+    if (bytes.length !== size) return
+    const data = new Uint16Array(bytes.buffer,0,fleet.length)
     const first = owner !== uid
     owner = uid
     seq = packet.stamp
@@ -56,9 +66,8 @@ export function ciudadCompartida(p) {
     const changed = new Set()
     let i = 0
     for (const [route, car] of fleet) {
-      const t = data[i++] / 20,
-        len = route.len
-      if (!free(car) || t >= len || car.hold > 0) {
+      const packed = data[i], t=packed/carScale[i++], len=route.len
+      if (packed===65535 || !free(car) || t >= len || car.hold > 0) {
         car.pace = 1
         continue
       }
@@ -82,9 +91,10 @@ export function ciudadCompartida(p) {
       car.pace = 1 + Math.max(-0.25, Math.min(0.22, error * 0.083))
     }
     for (const route of changed) route.cars.sort((a, b) => a.t - b.t)
+    let j=carBytes
     for (const w of feet) {
-      const t = data[i++] / 20
-      if (t >= w.len * 2 || w.recover || w.fallTime != null || w.flee || w.down || w.absent) {
+      const packed=bytes[j++], t=packed*(w.len*2)/254
+      if (packed>=254 || w.recover || w.fallTime != null || w.flee || w.down || w.absent) {
         w.pace = 1
         continue
       }

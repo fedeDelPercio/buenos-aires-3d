@@ -1,31 +1,40 @@
 import { destruido } from './desgaste.js'
 import { T, Batch, camera, groups, scene, u, material } from './engine.js'
 import { halfWidth, lengthOf, profile } from './dimensiones.js'
+import { baseLanus, enLanus, limitesLanus } from './lanusPlano.js'
+
+const capitalFrame = [0, 680, 3328, 4704]
+const lanusFrame = [
+  (limitesLanus.minX + limitesLanus.maxX)/2,
+  (limitesLanus.minZ + limitesLanus.maxZ)/2,
+  limitesLanus.maxX - limitesLanus.minX + 168,
+  limitesLanus.maxZ - limitesLanus.minZ + 168,
+]
 
 // One ground-space lookup serves the entire city. R = lamp irradiance,
 // G = wall/trunk contact, B = foliage, A = light leaking from shop windows.
 // Max blending keeps overlapping buildings and subdivided facades consistent.
 export function bakeStreetLighting(lights, trees, lightProfile) {
   const size = lightProfile ? 1280 : 2304
-  const scale = size / 3328
+  const scale = size / capitalFrame[2]
   const core = new Uint8Array(size * size * 4)
-  const side = lightProfile ? 320 : 576
+  const side = lightProfile ? 576 : 1024
   const south = new Uint8Array(side * side * 4)
   const pool = (x, z, radius, channel, power) => {
-    if(z>3000) stamp(south,side,side/768,x,z-3600,radius,channel,power)
-    else stamp(core,size,scale,x,z,radius,channel,power)
+    if(enLanus(z)) stamp(south,side,lanusFrame,x,z,radius,channel,power)
+    else stamp(core,size,capitalFrame,x,z,radius,channel,power)
   }
-  function stamp(field,size,scale,x,z,radius,channel,power) {
-    const cx = x * scale + size / 2 - 0.5
-    const cz = z * scale + size / 2 - 0.5
-    const r = radius * scale
-    const minX = Math.max(0, Math.ceil(cx - r)),
-      maxX = Math.min(size - 1, cx + r)
-    const maxZ = Math.min(size - 1, cz + r)
-    for (let j = Math.max(0, Math.ceil(cz - r)); j <= maxZ; j++) {
-      const rr = r * r - (j - cz) ** 2
+  function stamp(field,size,[originX,originZ,spanX,spanZ],x,z,radius,channel,power) {
+    const cx = (x-originX) * size/spanX + size / 2 - 0.5
+    const cz = (z-originZ) * size/spanZ + size / 2 - 0.5
+    const rx = radius * size/spanX, rz = radius * size/spanZ
+    const minX = Math.max(0, Math.ceil(cx - rx)),
+      maxX = Math.min(size - 1, cx + rx)
+    const maxZ = Math.min(size - 1, cz + rz)
+    for (let j = Math.max(0, Math.ceil(cz - rz)); j <= maxZ; j++) {
+      const rr = 1 - ((j - cz)/rz) ** 2
       for (let i = minX; i <= maxX; i++) {
-        const weight = (rr - (i - cx) ** 2) / (r * r)
+        const weight = rr - ((i - cx)/rx) ** 2
         if (weight <= 0) continue
         const k = (j * size + i) * 4 + channel
         const value = power * weight * weight
@@ -67,13 +76,13 @@ export function bakeStreetLighting(lights, trees, lightProfile) {
       }
     }
   }
-  for(const d of [-10,0,10])pool(-2+d,3600+20,9,0,226)
+  for(const d of [-10,0,10])pool(-2+d,baseLanus+20,9,0,226)
   for (let i=-70;i<=70;i+=12) {
-    for(const x of [-74,-64])pool(x,3600+i,9,0,166)
-    pool(-10-i*.28,3600+i,15,0,145)
+    for(const x of [-74,-64])pool(x,baseLanus+i,9,0,166)
+    pool(-10-i*.28,baseLanus+i,15,0,145)
   }
-  pool(-17,3584,19,0,229)
-  pool(-95,3443,16,3,215)
+  pool(-17,baseLanus-16,19,0,229)
+  pool(-95,baseLanus-157,16,3,215)
   cityLights?.dispose()
   southLights?.dispose()
   cityLights = texture(core,size)
@@ -83,6 +92,7 @@ export function bakeStreetLighting(lights, trees, lightProfile) {
 let cityLights, southLights
 export function setStreetLighting(south) {
   u.streetLight.value = south ? southLights : cityLights
+  u.streetFrame.value.set(...(south ? lanusFrame : capitalFrame))
 }
 function texture(field, size) {
   const map = new T.DataTexture(field, size, size)

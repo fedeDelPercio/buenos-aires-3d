@@ -8,9 +8,17 @@ Para jugar sin conexión, generá `BAGAME.html` con `npm run build` y abrilo con
 
 ![Plaza de la República al atardecer](qa/qa-final-plaza.jpg)
 
+## Corredor hasta Constitución
+
+Desde el Obelisco, seguí la 9 de Julio hacia el sur. El corredor incorpora el trazado de las calles y calles laterales a ambos lados de la avenida. Los frentes genéricos permiten recorrer el barrio mientras se completan sus edificios particulares.
+
+En **M → Barrios** podés viajar al **Edificio de Evita**, **UADE** o **Plaza Constitución**. Desde la plaza, cruzá Brasil para entrar al hall y seguir hasta los andenes. El tren de la terminal es parte del escenario. El [trazado y las referencias de arquitectura](datos/corredor.md) documentan qué partes fueron adaptadas.
+
 ## Estación Lanús
 
 **Z** abre el selector de zombis. La campaña empieza en Capital Federal. Al ganar la quinta oleada, elegí **Continuar en Lanús**. En cooperativo el anfitrión inicia la segunda etapa para el grupo. El progreso se guarda en cada navegador. Si querés ir directamente, elegí **Estación Lanús** desde el selector. La partida libre deja intacto el progreso de la campaña.
+
+En paseo libre, **M → Viajar a Lanús** abre el distrito ampliado. Elegí **Av. 25 de Mayo** para recorrerla hacia **Carlos Casares** o andá al norte por Yrigoyen hasta **Manuel Quindimil**. Los tres también figuran como destinos. El relieve fino y las fachadas fuera de los puntos principales son aproximados. [Datos de Lanús](datos/lanus.md).
 
 En el paseo podés usar **M → Viajar a Lanús** y **M → Volver al Obelisco**. Hay siete puntos de traslado locales. El paso bajo nivel y la escalera del puente conectan los dos lados de las vías. Los trenes del Roca son escenográficos. Consultá [referencias, alcance y atribución de mapas](datos/lanus.md).
 

@@ -152,6 +152,7 @@ export const u = {
   outbreak: uni(0),
   normalTex: uni(null),
   streetLight: uni(null),
+  streetFrame: uni(new T.Vector4(0, 680, 3328, 4704)),
   busSpace: uni(new T.Vector4()),
   headlight: uni(new T.Vector4()),
   siren: uni(new T.Vector4()),
@@ -268,6 +269,7 @@ varying vec3 P,N;varying vec2 U;varying vec4 C;
  uniform vec3 pulsoTinte;
  uniform sampler2D streetEnv,wardrobe,portraits,plates,marcas;
 uniform mat4 lightVP,reflectVP;uniform sampler2D tex,reflection,normalTex,streetLight;
+uniform vec4 streetFrame;
 uniform highp sampler2DShadow sunlightDepth;
  #ifdef ADS
  uniform float broadcast;
@@ -520,8 +522,7 @@ void main(){
  vec3 light=mix(bounce,ambient,skyFill*.84+.16)
    +sunlight*lit*direct*day*(1.-overcast*.91);
  #if defined(ROAD) || defined(STONE) || defined(MARK) || defined(GRASS) || defined(MOBILE) || defined(PERSON) || defined(TREE)
- float streetSpan=P.z>3000.?768.:3328.;
- vec2 cityUV=(P.xz-vec2(0.,P.z>3000.?3600.:0.))/streetSpan+.5;
+ vec2 cityUV=(P.xz-streetFrame.xy)/streetFrame.zw+.5;
  vec4 street=texture2D(streetLight,cityUV);
  float lamps=min(1.,night+gold*.19+overcast*.2);
  vec3 spill=(street.r*vec3(.65,.49,.29)+street.a*vec3(.72,.405,.167))*lamps;
@@ -745,7 +746,7 @@ void main(){
  #if defined(ROAD) || defined(STONE) || defined(MARK) || defined(GRASS)
  // The shadow canopy follows the sun as it arcs over 9 de Julio.
  vec2 shift=sun.xz*(6.5/max(.48,sun.y));
- float cover=texture2D(streetLight,cityUV+shift/streetSpan).b;
+ float cover=texture2D(streetLight,cityUV+shift/streetFrame.zw).b;
  float dapple=texture2D(normalTex,P.xz*.29+vec2(.006,.003)*sin(time*1.9)).g;
  col*=1.-(street.g*.434+street.b*.139)*(1.-smoothstep(.0,.65,P.y));
  col*=1.-smoothstep(.0,.76,cover)*(.16+.35*smoothstep(.495,.58,dapple))*lit*day*(1.-overcast);

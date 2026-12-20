@@ -17,12 +17,15 @@ const sources = new Map(
     export let Batch, scene, camera, material, textures, canvasTex, strip, u, rect
   `,
     city: `
-    import { enLanus, baseLanus, viaCerrada, lateral, tramo, cruces, via } from './lanusPlano.js'
+    import { enLanus, limitesLanus, viaCerrada, lateral, tramo, cruces, via } from './lanusPlano.js'
+    import { corredor } from './corredorPlano.js'
+    import { callesSur } from './corredorCalles.js'
     import { coreMap, LIM_X, LIM_Z } from './extension.js'
     import { clamp } from './engine.js'
     import data from '../public/mapa.json' with { type:'json' }
     ${citySource.slice(citySource.indexOf('export let map,'), citySource.indexOf('export function closest'))}
     map = coreMap(data)
+    map.streets.push(...callesSur)
     export { indexBlocks }
   `,
     audio: 'export function thump(){} export function ding(){}',
@@ -73,7 +76,7 @@ const packet = sync.pack()
 assert(packet.length <= 6000)
 const { parked, feet } = vidaExtra(streetRandom(9286))
 for (const r of routes) {
-  assert(r.len < 3276 && r.len > 2000)
+  assert(r.len < 4600 && r.len > 400)
   for (let t = 0; t < r.len; t += 1.5) {
     const [x, z, a] = r.at(t)
     if (Math.abs(x) > LIM_X - 2 || Math.abs(z) > LIM_Z - 2) continue
@@ -88,7 +91,9 @@ assert.deepEqual(
   vehicles.filter((o) => o.curb),
   parked,
 )
-const pedestrians = walkers.slice(-feet.length)
+const outerStart = walkers.findIndex(w=>w.p?.every((x,i)=>x===feet[0].p[i]))
+assert(outerStart>=0)
+const pedestrians = walkers.slice(outerStart,outerStart+feet.length)
 assert.deepEqual(
   pedestrians,
   feet.map((o, i) => ({ ...o, civilId: pedestrians[i].civilId })),

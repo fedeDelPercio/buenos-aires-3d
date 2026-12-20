@@ -4,6 +4,7 @@ import { cafesBrote } from './calle.js'
 import { prepararEquipo } from './equipoMapa.js'
 import { armerias } from './armerias.js'
 import { puntosLanus } from './lanusPlano.js'
+import { puntosSur } from './corredorPlano.js'
 import './novedades.css'
 const gc =
   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="m6 9 3 3-3 3m6 0h5"/></svg>'
@@ -25,6 +26,7 @@ export function actividades(state, subte, comercios, taxi, p) {
   )
   for (const { name, x, z, a } of armerias)
     places.push(['Armería · ' + name, 'Reponer munición con E', x, z + 1.15, a, 0, 'armerias'])
+  places.push(...puntosSur)
   const firstLanus = places.length
   places.push(...puntosLanus)
   $('#dest').innerHTML = places
@@ -134,7 +136,7 @@ function select(key) {
     const cart = o.dataset.group === 'cafe'
     o.hidden =
       south !== (o.dataset.group === 'lanus') ||
-      (healing ? !cart && o.dataset.to !== '2' : cart || (key !== 'todo' && o.dataset.group !== key))
+      (healing ? !cart && o.dataset.to !== '2' : cart || (key !== 'todo' && o.dataset.group !== key && !(key==='barrios'&&o.dataset.group==='sur')))
     if (o.dataset.to === '2')
       o.querySelector('small').textContent = healing ? 'Porción de muzza · +1 vida' : places[2][1]
   }

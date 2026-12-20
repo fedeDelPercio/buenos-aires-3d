@@ -8,6 +8,7 @@ uniform float time,rain,night;
 uniform vec4 headlight,busSpace;
 uniform vec3 cameraVelocity;
 uniform sampler2D streetLight;
+uniform vec4 streetFrame;
 varying vec2 st;
 varying vec3 light;
 varying float visibility;
@@ -50,7 +51,7 @@ void main(){
  float along=dot(rel,headlight.zw);
  float lit=step(1.,along)*(1.-smoothstep(1.,2.2+.27*along,abs(dot(rel,headlight.wz*vec2(1.,-1.)))))*(1.-smoothstep(8.,23.,along))*(1.-smoothstep(.3,2.,y));
  float glint=pow(max(0.,sin(time*6.+phase*15.)),8.);
- vec4 urban=texture2D(streetLight,(ground.y>3000.?(ground-vec2(0.,3600.))/768.:ground/3328.)+.5);
+ vec4 urban=texture2D(streetLight,(ground-streetFrame.xy)/streetFrame.zw+.5);
  float lamps=(urban.r+urban.a*.82)*(1.-smoothstep(5.,11.,y))*night;
  light=mix(vec3(.768,.833,.91),vec3(.55,.655,.81),night)
        +night*lit*vec3(.72,.55,.26)+lamps*vec3(.53,.34,.087);

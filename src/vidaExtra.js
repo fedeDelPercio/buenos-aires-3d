@@ -1,4 +1,4 @@
-import { barrios, extraAxes, outerAxis } from './extension.js'
+import { barrios, extraAxes, outerAxis, tramoReemplazado } from './extension.js'
 
 // Follow each curb from the same grid used to draw the street. Continue
 // beyond the last crossing so cars only wrap outside the playable area.
@@ -15,11 +15,12 @@ function margins(points) {
 // of the original neighbourhood. Use the surveyed points in the middle.
 export function extendStreet(points, east, index) {
   const i = (east ? 16 : 34) + index * 2
-  const start = path(extraAxes[i]),
-    end = path(extraAxes[i + 1])
+  const start = path(extraAxes[i])
+  const remainder = extraAxes[i+1].filter(o=>!tramoReemplazado(o))
+  const end = !remainder.length ? [] : path(remainder)
   const k = east ? 0 : 1
   const reverse = points[0][k] > points.at(-1)[k]
-  const middle = points.filter((p) => p[k] > start.at(-1)[k] + 3 && p[k] < end[0][k] - 3)
+  const middle = points.filter((p) => p[k] > start.at(-1)[k] + 3 && (!end.length || p[k] < end[0][k] - 3))
   if (reverse) middle.reverse()
   const all = [...start, ...middle, ...end]
   return margins(reverse ? all.reverse() : all)
@@ -69,13 +70,23 @@ export function vidaExtra(random) {
   for (const [i, axis] of extraAxes.entries()) {
     const dir = i % 2 === 0 ? 1 : -1
     if (i < 16 || i >= outerAxis) {
-      const line = path(axis)
-      lanes.push({
-        points: margins(dir === 1 ? line : line.reverse()),
-        east: i < 8 || (i >= outerAxis && i < outerAxis + 8),
-      })
+      let portion=[]
+      const append=()=>{
+        if(portion.length<2)return
+        const line=path(portion)
+        lanes.push({
+          points:margins(dir===1?line:line.reverse()),
+          east:i<8||(i>=outerAxis&&i<outerAxis+8),
+        })
+      }
+      for(const s of axis) {
+        if(tramoReemplazado(s)){append();portion=[]}
+        else portion.push(s)
+      }
+      append()
     }
     for (const [j, segment] of axis.entries()) {
+      if(tramoReemplazado(segment))continue
       const { x, z, X, Z, ax, az, w } = segment
       const len = Math.hypot(X - x, Z - z)
       // The short median crossings also carry the two dedicated busways.

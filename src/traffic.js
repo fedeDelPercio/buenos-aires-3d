@@ -25,6 +25,8 @@ import { visitors } from './places.js'
 import { map, segments, sueloLibre } from './city.js'
 import { emptyCar, extendStreet, vidaExtra } from './vidaExtra.js'
 import { vidaLanus } from './lanusVida.js'
+import { callesSur, seguirSur } from './corredorCalles.js'
+import { bordeRivadavia } from './corredorPlano.js'
 import { destruido, siniestros } from './desgaste.js'
 const tire = 0x191a1d,
   glass = 0x101b25,
@@ -476,10 +478,16 @@ export function populateTraffic() {
     map.streets
       .filter(([n, p]) => n === name && (!side || p[0][0] * side > 0))
       .flatMap(([, p]) => p)
-      .filter((p) => Math.abs(p[idx]) <= 720)
+      .filter((p) => Math.abs(p[idx]) <= 720 && p[1] < bordeRivadavia(p[0])+6)
       .sort((a, b) => (a[idx] - b[idx]) * dir)
-  const avenue = extendStreet(axis('Avenida 9 de Julio', 1, 1, -1), false, 5),
-    north = extendStreet(axis('Avenida 9 de Julio', 1, -1, 1), false, 6)
+  const extended = (dir, column) => {
+    const core = extendStreet(axis('Avenida 9 de Julio',1,1,-dir),false,column)
+      .sort((a,b)=>a[1]-b[1]).filter(([x,z])=>z<=bordeRivadavia(x)+1)
+    const path=[...core,...seguirSur('Avenida 9 de Julio',dir)]
+    return dir<0?path.reverse():path
+  }
+  const avenue = extended(1,5)
+  const north = extended(-1,6)
   for (let j = -2; j <= 2; j++) {
     route(avenue, 3.04 * j, 20, false, false, 33)
     route(north, 3.04 * j, 20, false, false, 33)
@@ -509,10 +517,14 @@ export function populateTraffic() {
       38,
     )
   for (let name of ['Metrobús 9 de Julio (Norte)', 'Metrobús 9 de Julio (Sur)']) {
+    const dir = name.includes('Norte') ? -1 : 1
     const paths = map.streets
       .filter(([n]) => n === name)
       .flatMap(([, p]) => p)
-      .sort((a, b) => (a[1] - b[1]) * (name.includes('Norte') ? -1 : 1))
+      .filter(([x,z])=>z<bordeRivadavia(x)+3)
+      .sort((a, b) => a[1] - b[1])
+    paths.push(...seguirSur(name,dir))
+    if(dir<0)paths.reverse()
     route(paths, 0, 12, false, true, 18)
   }
   for (let [name, d, column] of [
@@ -613,11 +625,35 @@ export function populateTraffic() {
   const vecino = { id: 18, x: -5.5, z: -43, a: 2.09, scale: 1.005, phase: 0, voice: 'agua' }
   vecino.home = [vecino.x, vecino.z, vecino.a]
   walkers.push(vecino)
+  // Give the surveyed corridor its own sidewalk population. Keep it after
+  // the existing special cast, so their identifiers are unchanged.
+  const visited = new Set()
+  for(const [name,path,type,,w] of callesSur) {
+    if(!name||name==='Avenida 9 de Julio'||!['primary','secondary','tertiary'].includes(type))continue
+    for(let i=1;i<path.length;i++) {
+      const [x,z]=path[i-1], [X,Z]=path[i], len=Math.hypot(X-x,Z-z)
+      if(z<565||len<33||z>2935)continue
+      const cx=(x+X)/2,cz=(z+Z)/2, key=Math.round(cx/48)+512*Math.round(cz/48)
+      if(visited.has(key))continue
+      const ux=(X-x)/len,uz=(Z-z)/len
+      for(const side of [-1,1]){
+        const d=side*(w/2+1.25)
+        const pt=t=>[x+ux*t-uz*d,z+uz*t+ux*d]
+        const a=pt(8),b=pt(len-8)
+        if([a,b,pt(len/2)].every(([x,z])=>sueloLibre(x,z,0.38)))foot(...a,...b,cz>2490?3:2)
+      }
+      visited.add(key)
+    }
+  }
   walkers.forEach((o, i) => {
     // Street encounters own slots 500–549 in calle.js.
     if (!o.chef) o.civilId = i < 499 ? i + 1 : i + 51
   })
   for (const lane of outer.lanes) route(lane.points, -1.12, 6, lane.east)
+  for(const [name,dir,count] of [['Lima',1,14],['Bernardo de Irigoyen',-1,16]]) {
+    const points=seguirSur(name,dir)
+    if(points.length>2)route(dir<0?points.reverse():points,0,count)
+  }
   // These are physical vehicles waiting by the kerb. They never respawn on input.
   waitCar(28.38, 149, PI - 0.015, 0)
   for (let i = 0; i < 3; i++) waitCar(27.94 - 0.224 * i, 165 + i * 10.5, PI - 0.021, 27 + i)
@@ -658,6 +694,12 @@ export function populateTraffic() {
       loadPassengers(o, index++)
     }
     vehicles.push(o)
+  }
+  for(const points of lanus.addedLanes || []) {
+    route(points,0,Math.max(6,Math.floor(points.length/16)))
+    const lane=routes.at(-1)
+    lane.blocks=[]
+    lane.max=9.8
   }
 }
 

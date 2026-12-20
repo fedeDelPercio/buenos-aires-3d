@@ -388,7 +388,8 @@ export function vistaPulso() {
     }
   }
   function warm(slot) {
-    modelo(slot)
+    // Arcade slots use the hand rig. Only these three slots have a SUR model.
+    if (slot >= 0 && slot < 3) modelo(slot)
     return renderer.compileAsync(layer,eye)
   }
   return { draw, reset, modelo, warm, environment: materials.city }

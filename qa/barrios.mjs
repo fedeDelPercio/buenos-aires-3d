@@ -3,7 +3,7 @@
 import { strict as assert } from 'node:assert'
 import { readFileSync } from 'node:fs'
 import { registerHooks } from 'node:module'
-import { barrios, extraAxes, extraRoads, outerAxis, LIM_X, LIM_Z, zona } from '../src/extension.js'
+import { barrios, extraAxes, extraRoads, outerAxis, LIM_X, LIM_Z, tramoReemplazado, zona } from '../src/extension.js'
 import { textureFiles } from '../src/recursos.js'
 
 const three = import.meta.resolve('three')
@@ -30,6 +30,7 @@ const hooks = registerHooks({
 })
 const canvas = new Proxy({}, { get: (o, k) => o[k] || (() => canvas) })
 globalThis.document = { querySelector: () => null, createElement: () => canvas }
+globalThis.Path2D = class Path2D {}
 const city = await import('../src/city.js')
 const engine = await import('../src/engine.js')
 hooks.deregister()
@@ -45,6 +46,7 @@ for (const row of extraAxes) {
   for (const [k, s] of row.entries()) {
     assert(Math.abs(Math.hypot(s.ax, s.az) - 1) < 1e-6)
     if (k) assert.deepEqual([row[k - 1].X, row[k - 1].Z], [s.x, s.z])
+    if(tramoReemplazado(s))continue
     const d = Math.hypot(s.X - s.x, s.Z - s.z)
     for (let t = 0; t <= d; t += 1.2) {
       const x = s.x + t * s.ax,
@@ -66,12 +68,13 @@ for (const row of extraAxes) {
 for (let i = 16; i < outerAxis; i++) {
   const dir = i % 2 === 0 ? 1 : -1
   const road = dir === 1 ? extraAxes[i].at(-1) : extraAxes[i][0]
+  if(tramoReemplazado(road))continue
   const x = dir === 1 ? road.X : road.x,
     z = dir === 1 ? road.Z : road.z
   for (let m = 0; m < 20; m++) {
     assert(
       city.sueloLibre(x + dir * road.ax * m, z + dir * road.az * m, 1.1),
-      road.name + ' sin conexión al centro',
+      road.name + ' sin conexión al centro en ' + [x + dir * road.ax * m, z + dir * road.az * m],
     )
   }
 }

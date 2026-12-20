@@ -55,6 +55,18 @@ try {
   }
   await b.keyboard.press('q')
   await a.waitForFunction(()=>!demo.scene.getObjectByName('Granada'),null,{timeout:7500})
+  await b.waitForFunction(()=>demo.online.status.cityStamp>0,null,{timeout:16000})
+  await a.evaluate(()=>demo.pose(-101,1.71,2601,-101,14,2680,16))
+  await b.evaluate(()=>demo.pose(-97,1.71,2603,-97,14,2680,16))
+  await a.waitForFunction(()=>demo.p.friends.some(q=>q.z>2599&&q.z<2606),null,{timeout:14000})
+  await a.evaluate(()=>demo.pose(-1294,1.71,4428,-1276,3,4425,18))
+  await b.evaluate(()=>demo.pose(-1289,1.71,4427,-1294,2,4428,18))
+  await a.waitForFunction(()=>demo.p.friends.some(q=>q.x<-1280&&q.z>4423&&q.z<4432),null,{timeout:14000})
+  await a.keyboard.press('m')
+  await a.locator('[data-cat="equipo"]:visible').click()
+  await a.locator('#listaEquipo').getByText(/Porteño|Visitante/).first().waitFor()
+  await a.screenshot({path:dir+'/lanus-equipo.jpg',quality:92})
+  console.log('OK · tránsito sincronizado y presencia en Constitución y Lanús')
   assert.deepEqual(errors,[])
 } finally {
   if(errors.length) console.log(errors.slice(0,4))

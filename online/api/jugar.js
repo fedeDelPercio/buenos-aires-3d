@@ -63,7 +63,7 @@ function pulseData(r) {
     ...(Number.isInteger(r.arcade) && r.arcade >= 1 && r.arcade <= 3
       ? {
           arcade: r.arcade,
-          burst: list([r.burst], 1, 3, (a) => a.map((x) => num(x, -1800, 4100)))[0] || null,
+          burst: list([r.burst], 1, 3, (a) => a.map((x) => num(x, -1800, 5100)))[0] || null,
           empty: r.empty === true,
         }
       : {}),
@@ -73,7 +73,7 @@ function pulseData(r) {
     reload: num(r.reload, -1, 1),
     seq: int(r.seq, 0, 1e8),
     civil: r.civil === true,
-    point: list([r.point], 1, 3, (a) => a.map((x) => num(x, -1800, 4100)))[0] || null,
+    point: list([r.point], 1, 3, (a) => a.map((x) => num(x, -1800, 5100)))[0] || null,
     mission: clean(r.mission, 12),
   }
   if (!base.mission) return base
@@ -108,7 +108,7 @@ function pulseData(r) {
       ...run,
       team,
       frame: int(r.frame, 0, 1e9),
-      incoming: list(r.incoming, 40, 2, ([x, z]) => [int(x, -160000, 160000), int(z, -160000, 410000)]),
+      incoming: list(r.incoming, 40, 2, ([x, z]) => [int(x, -160000, 160000), int(z, -160000, 510000)]),
       aid: Array.isArray(r.aid)
         ? r.aid
             .slice(0, 8)
@@ -135,7 +135,7 @@ function pulseData(r) {
       mob: list(r.mob, 46, 11, ([id, x, z, a, k, s, h, b, v, d, t]) => [
         int(id, 1, 500),
         int(x, -160000, 160000),
-        int(z, -160000, 410000),
+        int(z, -160000, 510000),
         int(a, -315, 315),
         int(k, 0, 3),
         int(s, 0, 110),
@@ -280,7 +280,7 @@ function sanitize(q) {
               a[0] >= 1 &&
               a[0] <= 2047,
           )
-          .map(([id, x, z, a]) => [id, num(x, -1600, 1600), num(z, -1600, 4100), num(a, -100, 100)])
+          .map(([id, x, z, a]) => [id, num(x, -1600, 1600), num(z, -1600, 5100), num(a, -100, 100)])
       : undefined,
     seat: int(q.seat, 0, 7),
     hour: num(q.hour, 0, 24),

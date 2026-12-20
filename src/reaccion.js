@@ -177,7 +177,7 @@ export function aplicarBajas(rows) {
   for (const row of rows.slice(0, 12)) {
     if (!Array.isArray(row) || row.length !== 4 || !row.every(Number.isFinite)) continue
     const [id, x, z, a] = row
-    if (!Number.isInteger(id) || id <= 0 || abs(x) > 1600 || abs(z) > 1600 || abs(a) > 7) continue
+    if (!Number.isInteger(id) || id <= 0 || abs(x) > 1600 || z < -1650 || z > 5100 || abs(a) > 7) continue
     const o = walkers.find((o) => o.civilId === id)
     if (!o || !civilActivo(o) || hypot(o.x - x, o.z - z) > max(28, o.len || 0)) continue
     down(o, x, z, a)

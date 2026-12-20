@@ -1,8 +1,11 @@
-import { enLanus, baseLanus, viaCerrada, lateral, tramo, cruces, via } from './lanusPlano.js'
+import { enLanus, limitesLanus, viaCerrada, lateral, tramo, cruces, via } from './lanusPlano.js'
 import { barrioLanus } from './lanus.js'
 import { storefronts, relief } from './frentes.js'
 import { buildSkins, plinth } from './zocalos.js'
 import { buildExtension, coreMap, LIM_X, LIM_Z } from './extension.js'
+import { corredor } from './corredorPlano.js'
+import { callesSur, jardinesSur } from './corredorCalles.js'
+import { decorarCorredor, pisoCorredor } from './corredor.js'
 import park from './lavalle.json'
 import {
   T,
@@ -70,9 +73,16 @@ export function collide(x, z, r) {
         ;[x,z] = via(Math.sign(d)*(15+c.run+r),t)
       }
     }
-    return [clamp(x,-235,235),clamp(z,baseLanus-230,baseLanus+230)]
+    const { minX, maxX, minZ, maxZ } = limitesLanus
+    return [clamp(x, minX, maxX), clamp(z, minZ, maxZ)]
   }
-  return [clamp(x, -LIM_X, LIM_X), clamp(z, -LIM_Z, LIM_Z)]
+  // Keep the old lateral districts open. Beyond their old southern boundary
+  // the city follows the surveyed corridor instead of exposing empty terrain.
+  const side = z > LIM_Z + 0.015 && x >= corredor.west - 3 && x <= corredor.east + 3
+  return [
+    clamp(x, side ? corredor.west : -LIM_X, side ? corredor.east : LIM_X),
+    clamp(z,-LIM_Z, side ? corredor.south : LIM_Z),
+  ]
 }
 function indexBlocks() {
   buildingsByCell.clear()
@@ -91,8 +101,12 @@ function indexBlocks() {
 // well as the street furniture and the thin façades used by normal collisions.
 export function sueloLibre(x,z,r=0.33) {
   if (enLanus(z)) {
-    if (Math.abs(x)>235-r || Math.abs(z-baseLanus)>230-r || viaCerrada(x,z,r)) return false
-  } else if (!(Math.abs(x) <= LIM_X-r && Math.abs(z) <= LIM_Z-r)) return false
+    const { minX, maxX, minZ, maxZ } = limitesLanus
+    if (x < minX+r || x > maxX-r || z < minZ+r || z > maxZ-r || viaCerrada(x,z,r)) return false
+  } else if (
+    !(Math.abs(x) <= LIM_X-r && z >= -LIM_Z+r && z <= LIM_Z-r) &&
+    !(x >= corredor.west+r && x <= corredor.east-r && z > LIM_Z-r && z <= corredor.south-r)
+  ) return false
   if (Math.max(Math.abs(x),Math.abs(z))<3.5+r) return false
   const k = Math.floor(x/20)*1000 + Math.floor(z/20)
   const shapes=buildingsByCell.get(k)
@@ -276,7 +290,7 @@ function roads() {
   strip(batch('mark', 28, 154), 29.64, 146, 28.69, 191, 0.11, 0.047, 0xe7e3d4)
   for (let [t, p] of map.areas)
     if (/garden|park|grass|common/.test(t)) poly(batch('grass', ...p[0]), p, 0.012, [0.6, 1.02, 0.52], 0, 6)
-  for (let [name, p, t, l] of map.streets) {
+  for (let [name, p, t, l, surveyWidth] of map.streets) {
     const bus = name.startsWith('Metrobús'),
       ped = t === 'pedestrian'
     let w = bus
@@ -290,6 +304,7 @@ function roads() {
           : t === 'residential'
             ? Math.max(6.5, l * 3.05)
             : Math.max(6.6, l * 3.22)
+    if (surveyWidth) w = surveyWidth
     if (name === 'Av. Corrientes') w = 7.3
     if (
       name === 'Avenida Corrientes' &&
@@ -778,6 +793,8 @@ function furniture() {
 }
 export function city(data) {
   map = coreMap(data)
+  map.streets.push(...callesSur)
+  map.areas.push(...jardinesSur)
   textures.sign = canvasTex(4096, 4096, (c) => {
     atlas = c
   })
@@ -791,11 +808,13 @@ export function city(data) {
   for (const p of park.lawns) map.areas.push(['park', p, 'Plaza Lavalle'])
   map.walks = park.walks
   roads()
+  pisoCorredor({batch,strip})
   buildings()
   ads()
   furniture()
   plazaLavalle()
   buildExtension({map,segments,batch,poly,strip,barrier,rect,trees,lights,label,shade,signal,crossing})
+  decorarCorredor({map,segments,batch,poly,strip,barrier,rect,trees,lights,label,shade,signal,crossing,tree,lamp,closest})
   barrioLanus({map,segments,barrier,tree,lamp,shade,signal})
   indexBlocks()
 }

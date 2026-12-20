@@ -1,5 +1,6 @@
 import { batch, strip, poly, textures, rect, canvasTex, PI } from './engine.js'
-import data from './lanus.json'
+import { centralRoadCount, centralLotCount, lanusMapa as data } from './lanusMapa.js'
+import { contornoLanus, nucleoLanus } from './lanusGeografia.js'
 import { baseLanus as B, cruces, via, rumbo } from './lanusPlano.js'
 import { construirEstacion } from './lanusEstacion.js'
 import { construirLocales, lotesLocales } from './lanusLocales.js'
@@ -215,12 +216,15 @@ function crossing({ t, width, rise, run, steps }, barrier) {
   }
 }
 function streets({ segments, lamp, tree, signal }) {
-  for (const [name, [x, a], [X, b], w, ped] of data.roads) {
+  const start = segments.length
+  for (const [index, [name, [x, a], [X, b], w, ped]] of data.roads.entries()) {
     const z = a + B,
       Z = b + B,
       len = Math.hypot(X - x, Z - z),
       ax = (X - x) / len,
       az = (Z - z) / len
+    if (len < 0.001) continue
+    const extra = index >= centralRoadCount
     segments.push({
       name,
       x,
@@ -236,32 +240,74 @@ function streets({ segments, lamp, tree, signal }) {
       maxX: Math.max(x, X),
       minZ: Math.min(z, Z),
       maxZ: Math.max(z, Z),
+      lanusExtra: extra,
     })
+    const at = (u, f = 0) => [x + ax * u + az * f, z + az * u - ax * f]
+    if (extra) {
+      const pave = batch('stone', x, z)
+      if (ped) {
+        strip(pave, x, z, X, Z, w, 0.025, [1.19, 1.12, 1.03], 3.4, 0, 0.24)
+        continue
+      }
+      for (const side of [-1, 1]) {
+        const edge = w * 0.5
+        strip(pave, ...at(0, side * (edge + 1.54)), ...at(len, side * (edge + 1.54)), 3.1, 0.025, [1.19, 1.12, 1.03], 3.4, 0, 1.2)
+        strip(pave, ...at(0, side * (edge + 0.12)), ...at(len, side * (edge + 0.12)), 0.23, 0.037, [1.41, 1.36, 1.23], 2.6)
+      }
+    }
     if (ped) continue
     strip(batch('road', x, z), x, z, X, Z, w, 0.033, [0.82, 0.83, 0.87], 9, 0, Math.min(1.6, len * 0.45))
     const paint = batch('mark', x, z, 195)
-    const at = (u, f = 0) => [x + ax * u + az * f, z + az * u - ax * f]
     for (let i = 0; i < len - 3; i += 8) strip(paint, ...at(i), ...at(i + 3), 0.11, 0.042, 0xe2dcbe)
     if (len > 23) {
       for (let i = -w / 2 + 0.6; i < w / 2 - 0.2; i += 0.83)
         strip(paint, ...at(4, i), ...at(7.2, i), 0.38, 0.045, 0xdbd9cc)
-      if (len > 57) signal(...at(5, w / 2 + 0.8), Math.atan2(ax, az), Math.abs(ax) > 0.5)
+      if (len > 57 && (!extra || w > 9)) signal(...at(5, w / 2 + 0.8), Math.atan2(ax, az), Math.abs(ax) > 0.5)
     }
   }
   let n = 0
-  for (const s of segments) {
-    if (s.z < B - 500 || s.ped) continue
+  for (let j = start; j < segments.length; j++) {
+    const s = segments[j]
+    if (s.ped) continue
     const len = Math.hypot(s.X - s.x, s.Z - s.z)
-    for (let i = 11; i < len - 6; i += 16) {
+    const spacing = s.lanusExtra ? (s.w > 9 ? 34 : 46) : 16
+    for (let i = 11; i < len - 6; i += spacing) {
       const side = ++n % 2 ? -1 : 1
       const x = s.x + s.ax * i + side * s.az * (s.w / 2 + 1.3),
         z = s.z + s.az * i - side * s.ax * (s.w / 2 + 1.3)
       if (x < -88 && x > -124 && (Math.abs(z - B + 157) < 12 || Math.abs(z - B + 48) < 9)) continue
-      if (Math.abs(x) > 251 || Math.abs(z - B) > 246 || (x < -44 && x > -96 && Math.abs(z - B) < 110))
+      if ((!s.lanusExtra && (Math.abs(x) > 251 || Math.abs(z - B) > 246)) || (x < -44 && x > -96 && Math.abs(z - B) < 110))
         continue
       if (n % 3) tree(x, z, 7.6 + (n % 4))
       else lamp(x, z, Math.atan2(-side * s.az, side * s.ax))
     }
+  }
+}
+function oeste() {
+  const [left, top, right, bottom] = contornoLanus
+  const [x, z, X, Z] = nucleoLanus
+  const tiles = (a, b, A, BZ) => {
+    for (let j = b; j < BZ; j += 96)
+      for (let i = a; i < A; i += 96) {
+        const Y = Math.min(i + 96, A), K = Math.min(j + 96, BZ)
+        const mid = B + (j + K) / 2
+        strip(batch('stone', (i + Y) / 2, mid), i, mid, Y, mid, K - j, -0.008, [0.88, 0.87, 0.84], 3.7)
+      }
+  }
+  tiles(left, top, right, z)
+  tiles(left, z, x, bottom)
+  tiles(X, z, right, bottom)
+  tiles(x, Z, X, bottom)
+  for (const [, p] of data.parks)
+    poly(batch('grass', p[0][0], B + p[0][1]), p.map(([x, z]) => [x, z + B]), 0.006, [0.78, 0.9, 0.69], 0, 5.6)
+  for (const [[x, z], [X, Z]] of data.rails) {
+    const a = z + B, b = Z + B
+    const beds = batch('road', (x + X) * 0.5, (a + b) * 0.5)
+    strip(beds, x, a, X, b, 4.0, 0.013, [0.64, 0.61, 0.60], 5.2, 0, 0.2)
+    const len = Math.hypot(X - x, Z - z)
+    const dx = (Z - z) / len, dz = (x - X) / len
+    for (const side of [-0.84, 0.84])
+      strip(beds, x + side * dx, a + side * dz, X + side * dx, b + side * dz, 0.086, 0.024, 0x5d5650)
   }
 }
 function terminal({ barrier, shade, tree, lamp }) {
@@ -386,6 +432,19 @@ function blocks({ map, barrier }) {
         )
       const n = Math.max(1, Math.round(w / 7.7)),
         near = Math.max(Math.abs(cx), Math.abs(cz)) < 235
+      if (id >= centralLotCount && (h <= 4.12 || (id + i) % 3 === 0)) {
+        // Many blocks in Lanús Oeste are residential. Keep the concrete base
+        // and modest openings instead of lining every wall with storefronts.
+        const plaster = [0.84 * tone, 0.78 * tone, 0.73 * tone]
+        flat.wall(X, Z, x, z, 0, 0.45, plaster)
+        flat.wall(X, Z, x, z, 3.3, Math.min(h, 4), plaster)
+        batch('facade', cx, B + cz).wall(
+          X, Z, x, z,
+          0.45, 3.3, [0.91 * tone, 0.87 * tone, 0.82 * tone], id % 2,
+          rect(0, 0.67, Math.max(0.3, w / 12), 0.31),
+        )
+        continue
+      }
       const shop = batch('vidrieras', cx, B + cz)
       for (let j = 0; j < n; j++) {
         const k = (id * 13 + 3 * i + j) % 8,
@@ -415,6 +474,7 @@ function blocks({ map, barrier }) {
 export function barrioLanus(ctx) {
   atlas()
   plaza(ctx)
+  oeste()
   streets(ctx)
   blocks(ctx)
   terminal(ctx)
