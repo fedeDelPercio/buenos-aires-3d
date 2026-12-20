@@ -79,7 +79,7 @@ export const halfWidth = (o) =>
         : profile(o.id)
           ? profile(o.id).width / 2
           : 0.945
-export const modelOf = (id) => (id >= 27 ? id - 23 : id >= 12 ? 3 : id % 3)
+export const modelOf = (id) => (id >= 27 && id <= 29 ? id - 23 : id >= 12 ? 3 : id % 3)
 export const lengthOf = (o) =>
   o.bus
     ? 5.96

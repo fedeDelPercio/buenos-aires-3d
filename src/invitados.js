@@ -9,6 +9,7 @@ import { tela } from './hinchada.js'
 import { porcion } from './porciones.js'
 import { merienda } from './merienda.js'
 import { pulsoRemoto, quitarPulso } from './pulsoRemoto.js'
+import { isBusModel, maxVehicleModel } from '../online/protocol.mjs'
 
 // World coordinates and vehicle-local offsets use metres, +X on the driver's side.
 const carSeats = [
@@ -193,7 +194,7 @@ function hands(peer, q, actor, t) {
 // occupied vehicle always has priority over a concurrent remote claim.
 function borrow(p, uid, c) {
   // The line 100 shortcut can reassign the line on a bus already in service.
-  const bus = c.id >= 15 && c.id <= 26
+  const bus = isBusModel(c.id)
   const original = vehicles.find(
     (o) => o.netId === c.netId && (o.id === c.id || (o.bus && bus)) && o.netId != null,
   )
@@ -339,7 +340,7 @@ export function invitados({ p, state }) {
       peer.loan = null
       peer.wasDriven = false
     }
-    if (!c || !valid(c.id, 29)) return
+    if (!c || !valid(c.id, maxVehicleModel)) return
     if (!peer.loan) peer.loan = borrow(p, q.uid, c)
     const car = peer.loan.car
     const source = ai || changing ? c : q
@@ -369,7 +370,7 @@ export function invitados({ p, state }) {
     return car
   }
   function passenger(q, seat = 0) {
-    if (!p.shared || !q?.drive || !position(q) || !valid(q.car?.id, 29)) return null
+    if (!p.shared || !q?.drive || !position(q) || !valid(q.car?.id, maxVehicleModel)) return null
     const car = peers.get(q.uid)?.loan?.car || {
       id: q.car.id,
       netId: q.car.netId,

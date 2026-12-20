@@ -2,13 +2,14 @@ import { salud } from './desgaste.js'
 import { agenda } from './calle.js'
 import { map, closest } from './city.js'
 import { barrios, LIM_X, LIM_Z, zona } from './extension.js'
+import { corredor, puntosSur, terminalConstitucion } from './corredorPlano.js'
 import { PI, TAU, clamp } from './engine.js'
 import { models, vehicles } from './traffic.js'
 import './style.css'
 import { marcadores, filtroEquipo, mapaBrote } from './novedades.js'
 import { equipoEnMapa, encuadreEquipo, dibujarEquipo } from './equipoMapa.js'
-import { baseLanus, cruces, enLanus, lateral, nombreLanus, puntosLanus, tramo, via } from './lanusPlano.js'
-import lanus from './lanus.json'
+import { baseLanus, cruces, enLanus, lateral, limitesLanus, nombreLanus, puntosLanus, tramo, via } from './lanusPlano.js'
+import { lanusMapa as lanus } from './lanusMapa.js'
 export const $ = (s) => document.querySelector(s)
 export const places = [
   ['Plaza de la República', 'Obelisco y jardín BA', 9, -81, -0.099, 0.312],
@@ -70,7 +71,7 @@ export function initUI() {
  <div id="mapPanel" hidden><canvas width="760" height="680" id="big" aria-label="Mapa de la ciudad"></canvas><div id="dest"></div></div>
  <div id="streetPanel" hidden>
   <p>Encontrá escenas al recorrer la ciudad o elegí una para verla ahora. Acercate y usá <kbd>F</kbd> cuando aparezca una acción.</p>
-  <div id="escenas">${agenda.map(([k, title, area], i) => '<button data-scene="' + k + '"><b>' + icon(i < 2 || k === 'agua' ? 'calle' : ['fiat', 'taxi', 'same', 'ayuda', 'limpia', 'trapito'].includes(k) ? 'car' : 'pin') + '</b><span>' + title + '<small>' + area + '</small></span><em>↗</em></button>').join('')}</div>
+  <div id="escenas">${agenda.map(([k, title, area], i) => '<button data-scene="' + k + '"><b>' + icon(i < 2 || ['agua','aguante-lanu','alto-guiso'].includes(k) ? 'calle' : ['fiat', 'taxi', 'same', 'ayuda', 'limpia', 'trapito'].includes(k) ? 'car' : 'pin') + '</b><span>' + title + '<small>' + area + '</small></span><em>↗</em></button>').join('')}</div>
  </div>
  <div id="controls" hidden>
  <div class="gameIdentity">
@@ -101,23 +102,27 @@ export function initUI() {
 let chart, oldLoc, oldZone, oldTime, oldAction, oldAudio, oldMode, timer
 const chartRadius = Math.max(LIM_X, LIM_Z) + 130
 let southChart
-const southRadius = 285
+const lanusChart = {
+  x: limitesLanus.minX-35, z: limitesLanus.minZ-35,
+  w: limitesLanus.maxX-limitesLanus.minX+70, h: limitesLanus.maxZ-limitesLanus.minZ+70,
+}
 // A separate cached chart avoids allocating a texture for the unused space
 // between the two districts. Source parcels and streets are station-relative.
 function stationChart() {
   const canvas = document.createElement('canvas')
-  canvas.width = canvas.height = southRadius * 4
+  canvas.width = lanusChart.w
+  canvas.height = lanusChart.h
   const c = canvas.getContext('2d')
-  c.scale(2, 2)
-  c.translate(southRadius, southRadius - baseLanus)
+  c.translate(-lanusChart.x, -lanusChart.z)
   c.fillStyle = '#1b232a'
-  c.fillRect(-235, baseLanus - 230, 470, 460)
+  c.fillRect(lanusChart.x,lanusChart.z,lanusChart.w,lanusChart.h)
   c.beginPath()
-  c.rect(-235, baseLanus - 230, 470, 460)
+  c.rect(limitesLanus.minX, limitesLanus.minZ, limitesLanus.maxX-limitesLanus.minX, limitesLanus.maxZ-limitesLanus.minZ)
   c.clip()
-  for (const [poly, h] of lanus.lots) {
+  for(const [poly,h] of map.buildings){
+    if(!enLanus(poly[0][1]))continue
     c.beginPath()
-    for (const [x, z] of poly) c.lineTo(x, baseLanus + z)
+    for (const [x, z] of poly) c.lineTo(x, z)
     c.fillStyle = h > 15 ? '#394650' : '#303c45'
     c.fill()
   }
@@ -131,7 +136,7 @@ function stationChart() {
   }
   c.lineCap = 'round'
   for (const [name, [x, z], [X, Z], width, ped] of lanus.roads) {
-    const major = name.includes('Yrigoyen') || name.includes('9 de Julio')
+    const major = /Yrigoyen|9 de Julio|25 de Mayo|Quindimil|Carlos Casares/.test(name)
     line(
       [x, baseLanus + z],
       [X, baseLanus + Z],
@@ -171,11 +176,13 @@ function streetName(x, z) {
 }
 export function baseMap() {
   chart = document.createElement('canvas')
-  chart.width = chart.height = chartRadius * 2
+  chart.width = chartRadius * 2
+  chart.height = chartRadius + corredor.south + 110
   let c = chart.getContext('2d')
   c.translate(chartRadius, chartRadius)
   c.fillStyle = '#1b232a'
   c.fillRect(-LIM_X, -LIM_Z, LIM_X * 2, LIM_Z * 2)
+  c.fillRect(corredor.west,LIM_Z,corredor.east-corredor.west,corredor.south-LIM_Z)
   for (let [p, h] of map.buildings) {
     c.beginPath()
     for (let [x, z] of p) c.lineTo(x, z)
@@ -197,8 +204,8 @@ export function baseMap() {
     c.stroke()
   }
   for (let [t, p] of map.areas)
-    if (/garden|park|grass/.test(t)) {
-      c.fillStyle = '#4a775f'
+    if (/garden|park|grass|square|station/.test(t)) {
+      c.fillStyle = t==='station'?'#596a73':t==='square'?'#475259':'#4a775f'
       c.beginPath()
       for (let [x, z] of p) c.lineTo(x, z)
       c.fill()
@@ -232,8 +239,8 @@ export function mapDraw(canvas, p, big = false) {
     ? encuadreEquipo(me, members, w, h)
     : big
       ? south
-        ? { x: 0, z: baseLanus, s: Math.min((w - 38) / 470, (h - 38) / 460) }
-        : { x: 0, z: 0, s: expanded ? Math.min((w / 2 - 26) / LIM_X, (h / 2 - 26) / LIM_Z) : 0.61 }
+        ? { x: lanusChart.x+lanusChart.w/2, z: lanusChart.z+lanusChart.h/2, s: Math.min((w-22)/lanusChart.w,(h-28)/lanusChart.h) }
+        : { x: 0, z: expanded ? (corredor.south-LIM_Z)/2 : 0, s: expanded ? Math.min((w/2-24)/LIM_X,(h-58)/(corredor.south+LIM_Z)) : 0.61 }
       : { x: me.x, z: me.z, s: south ? 2.05 : 1.35 }
   c.save()
   c.translate(w / 2, h / 2)
@@ -241,8 +248,7 @@ export function mapDraw(canvas, p, big = false) {
   c.fillRect(-w, -h, 2 * w, 2 * h)
   if (south) {
     southChart ??= stationChart()
-    const size = southRadius * 2 * s
-    c.drawImage(southChart, -(southRadius + x) * s, (baseLanus - southRadius - z) * s, size, size)
+    c.drawImage(southChart,(lanusChart.x-x)*s,(lanusChart.z-z)*s,lanusChart.w*s,lanusChart.h*s)
   } else c.drawImage(chart, -(chartRadius + x) * s, -(chartRadius + z) * s, chart.width * s, chart.height * s)
   const write = (word, X, Z, rot = 0, district = false) => {
     c.save()
@@ -279,6 +285,7 @@ export function mapDraw(canvas, p, big = false) {
     }
     if (expanded || team) {
       for (const b of barrios) write(b.name.toUpperCase(), b.x * (team ? 1 : 0.94), b.z + 24 / s, 0, true)
+      for (const [name,,X,Z] of puntosSur) write(name.toUpperCase(),X+105,Z-14,0,true)
     } else {
       write('CERRITO', -77, -286, -PI / 2)
       write('PLAZA LAVALLE', -255, -327, -PI / 2)
@@ -400,7 +407,7 @@ export function mapDraw(canvas, p, big = false) {
   c.stroke()
   c.fill()
   c.restore()
-  if (south && big) {
+  if (big) {
     c.save()
     const credit = '© OpenStreetMap contributors · openstreetmap.org/copyright'
     c.font = '600 14px Arial'
@@ -443,7 +450,7 @@ export function drawUI(p, state, action, audio) {
         ? 'Pizzería Güerrín'
         : Math.abs(p.x) < 45 && Math.abs(p.z) < 115
           ? 'Plaza de la República'
-          : closest(p.x, p.z).road.name || 'Av. Corrientes'
+          : closest(p.x, p.z).road?.name || 'Av. Corrientes'
   if (
     !p.drive &&
     Math.abs(p.x + 0.026 * p.z) < 3.3 &&
@@ -458,6 +465,8 @@ export function drawUI(p, state, action, audio) {
     oldZone = zone
   }
   if (!south) for (const b of barrios) if (b.contains(p.x, p.z)) loc = b.name
+  if(!south && Math.abs(p.x-terminalConstitucion[0])<88 && p.z>2549 && p.z<2895)
+    loc=p.z<terminalConstitucion[1]?'Plaza Constitución':'Estación Constitución'
   if (p.transit)
     loc =
       'Línea ' +

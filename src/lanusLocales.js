@@ -1,4 +1,5 @@
 import { batch, textures, canvasTex, rect, PI } from './engine.js'
+import { baseLanus as centre } from './lanusPlano.js'
 
 // [west, north, east, south], metres from the Lanús station datum.
 export const lotesLocales = [
@@ -6,7 +7,6 @@ export const lotesLocales = [
   [-153, -116, -122, -91],
   [-151, -56, -121, -40],
 ]
-const centre = 3600
 const charcoal = 0x25242a
 const brass = 0xb69857
 const cream = 0xffe5a4

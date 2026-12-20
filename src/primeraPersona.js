@@ -89,8 +89,8 @@ export function firstPerson(p, state, dash, notice, onConsumed) {
         notice('Guardá el pedido en la mochila con I o hacé clic para consumirlo')
         return false
       }
-      const pizza = kind === 'pizza'
-      const vendor = pizza
+      const guerrin = kind === 'pizza' && !seller
+      const vendor = guerrin
         ? walkers
             .filter((o) => o.chef)
             .sort((l, r) => Math.abs(l.z - 0.21 - p.z) - Math.abs(r.z - 0.21 - p.z))[0]
@@ -104,12 +104,13 @@ export function firstPerson(p, state, dash, notice, onConsumed) {
         notice('Saldo insuficiente · Ganá pesos con el taxi en el mapa (M)')
         return false
       }
-      const X = pizza ? -400.995 : vendor.x + 0.257,
-        Z = pizza ? vendor.z - 0.21 : vendor.z - 1.518
+      const X = guerrin ? -400.995 : vendor.x + 0.257,
+        Z = guerrin ? vendor.z - 0.21 : vendor.z - 1.518
       const duration = clamp(Math.hypot(X - p.x, Z - p.z) / 2.9, 0.42, 1.29)
       action = {
         kind: 'buy',
         food: kind,
+        guerrin,
         cost,
         s,
         vendor,
@@ -165,7 +166,7 @@ export function firstPerson(p, state, dash, notice, onConsumed) {
     const pace = state.outbreak ? (a.kind === 'buy' ? 1.65 : a.kind === 'use' ? 1.35 : 1) : 1
     const t = (a.t += dt * pace)
     if (a.kind === 'buy') {
-      const pizza = a.food === 'pizza',
+      const pizza = a.guerrin,
         k = ease(t / a.duration),
         q = t - a.duration
       // Approach the free space between diners before reaching across the counter.
@@ -229,7 +230,7 @@ export function firstPerson(p, state, dash, notice, onConsumed) {
     if (a?.kind === 'buy') {
       const q = a.t - a.duration
       const k = ease((q + 0.19) / 0.63) * (1 - ease((q - PAY - 0.76) / 0.71))
-      if (a.food === 'pizza') camera.position.x += 0.224 * k
+      if (a.guerrin) camera.position.x += 0.224 * k
       else camera.position.z += 0.074 * k
       camera.position.y -= 0.073 * k
     } else if (a?.kind === 'ayuda') {

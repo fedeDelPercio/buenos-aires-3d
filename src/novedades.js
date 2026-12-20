@@ -4,13 +4,15 @@ import { cafesBrote } from './calle.js'
 import { prepararEquipo } from './equipoMapa.js'
 import { armerias } from './armerias.js'
 import { puntosLanus } from './lanusPlano.js'
+import { puntosSur } from './corredorPlano.js'
+import { comerciosLanus } from './lanusComercios.js'
 import './novedades.css'
 const gc =
   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="m6 9 3 3-3 3m6 0h5"/></svg>'
 export function actividades(state, subte, comercios, taxi, p) {
   prepararEquipo(state, comercios.destinations, subte.destinations)
   const spot = (d) => [d.name, d.detail, d.x, d.z, d.a, d.pitch || 0]
-  const [mc, ...shops] = comercios.destinations
+  const [mc, ...shops] = comercios.destinations.filter(d=>!d.id)
   places[3] = spot(mc)
   const teatro = shops[3]
   if (teatro) places[5] = spot(teatro)
@@ -25,8 +27,13 @@ export function actividades(state, subte, comercios, taxi, p) {
   )
   for (const { name, x, z, a } of armerias)
     places.push(['Armería · ' + name, 'Reponer munición con E', x, z + 1.15, a, 0, 'armerias'])
+  places.push(...puntosSur)
   const firstLanus = places.length
   places.push(...puntosLanus)
+  for(const d of comerciosLanus){
+    const fromDoor=comercios.destinations.find(o=>o.id===d.id)
+    places.push([...spot(fromDoor||d),'lanus'])
+  }
   $('#dest').innerHTML = places
     .map(
       ([name, info], i) =>
@@ -134,7 +141,7 @@ function select(key) {
     const cart = o.dataset.group === 'cafe'
     o.hidden =
       south !== (o.dataset.group === 'lanus') ||
-      (healing ? !cart && o.dataset.to !== '2' : cart || (key !== 'todo' && o.dataset.group !== key))
+      (healing ? !cart && o.dataset.to !== '2' : cart || (key !== 'todo' && o.dataset.group !== key && !(key==='barrios'&&o.dataset.group==='sur')))
     if (o.dataset.to === '2')
       o.querySelector('small').textContent = healing ? 'Porción de muzza · +1 vida' : places[2][1]
   }

@@ -1,3 +1,7 @@
+// Keep road-vehicle model IDs shared by the validator and clients.
+export const maxVehicleModel = 33
+export const isBusModel = (id) => Number.isInteger(id) && ((id >= 15 && id <= 26) || (id >= 30 && id <= maxVehicleModel))
+
 // Compact v1 is a complete snapshot, not a delta. A reconnect needs no history.
 // The client restores omitted fields before interpolation so stale vehicles,
 // gestures and chat cannot survive a transition back to walking.

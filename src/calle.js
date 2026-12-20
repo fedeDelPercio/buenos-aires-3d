@@ -23,6 +23,7 @@ import { horn, thump } from './audio.js'
 import { ambience, hush, say } from './ambiente.js'
 import { collide } from './city.js'
 import { barrios } from './extension.js'
+import { baseLanus } from './lanusPlano.js'
 
 // The first cart is also a daytime street event in free roam.
 const cafeCorrientes = [-259, 9.45]
@@ -57,6 +58,8 @@ export const agenda = [
   ['ayuda', '¿Nos das una mano?', 'Un auto sin batería', -218, 1.46, -4.25, 1.75],
   ['musico', 'Guitarra a la gorra', 'Obelisco y Corrientes', 11, -30, 0.63, -4.27],
   ['agua', '¿Me da agua?', 'Plaza de la República', -5.5, -43, 0.4, -3.16],
+  ['aguante-lanu', '¡Aguante Lanú!', 'Lanús · Frente a la estación', -56.3, baseLanus - 29, -2.5, -1.75],
+  ['alto-guiso', 'Por quince pesos', 'Lanús · Dársenas de la estación', -49.2, baseLanus + 55, -2.55, -1.57],
 ]
 const film = [],
   sites = [],
@@ -82,8 +85,8 @@ const pizzaCrew = []
 // Stable per encounter, even when a different set is active on each client.
 // Keep the original 500-549 block and leave the footpath IDs untouched.
 const streetCast = ['medias', 'cafe', 'cruce', 'pelea', 'musico', 'malabares']
-const extraCast = ['julio', 'parada', 'trapito', 'limpia', 'bondi', 'moto', 'foto', 'perros', 'ayuda', 'turista', 'agua']
-const interviews = ['julio', 'parada', 'agua']
+const extraCast = ['julio', 'parada', 'trapito', 'limpia', 'bondi', 'moto', 'foto', 'perros', 'ayuda', 'turista', 'agua','aguante-lanu','alto-guiso']
+const interviews = ['julio', 'parada', 'agua','aguante-lanu','alto-guiso']
 export function onGesture(fn) {
   gesture = fn
 }
@@ -273,6 +276,43 @@ class Stage {
 function setup(s) {
   const root = s.root
   switch (s.key) {
+    case 'aguante-lanu':
+    case 'alto-guiso': {
+      const guiso=s.key==='alto-guiso'
+      const hincha=s.actor(guiso?19:20,0,0,-0.84,1.013)
+      const report=s.actor(6,-0.91,0.965,2.3)
+      const operator=s.actor(8,0.52,1.77,-2.85,1.02)
+      const animate=press(report,operator,false)
+      hincha.voice=s.key
+      const paty=guiso?group(hincha.node):null
+      if(paty)model(paty,b=>{
+        b.box(0,0.009,0,0.164,0.018,0.14,0xe9dac5,0.18)
+        ball(b,0,0.026,0,0.071,0.017,0.055,0xbc7738)
+        ball(b,0,0.044,0,0.07,0.012,0.056,0x4e3223)
+        ball(b,0,0.059,0,0.069,0.022,0.054,0xdf9e54)
+      })
+      let spoken=0
+      const right=[-0.27,1.1,0.15], left=[0.21,1.03,0.21]
+      return (t)=>{
+        const k=Math.max(0,hincha.interviewTime??-1)
+        const up=hincha.interview?Math.sin(Math.min(1,k/(guiso?2.8:1.3))*PI):0
+        right[0]=-0.28-0.11*up
+        right[1]=1.07+0.41*up
+        right[2]=0.19+0.22*up
+        left[0]=0.198+0.05*up
+        left[1]=1.06+0.21*up
+        left[2]=0.22+0.14*up
+        hincha.right=right
+        hincha.left=left
+        if(paty)paty.position.set(...left)
+        animate(t,false,hincha.interview)
+        if((hincha.spoken||0)>spoken){
+          spoken=hincha.spoken
+          s.notify?.(guiso?'«Con quince pesos me hago alto guiso»':'«¿Qué me importan a mí River o Boca? ¡Aguante Lanú!»')
+        }
+        if(!hincha.interview) s.action('Volver a escuchar',()=>hush(),3.25)
+      }
+    }
     case 'julio':
     case 'agua':
     case 'parada': {
@@ -890,8 +930,9 @@ function selectCar(key, preview = false) {
   pick.special = key
   return pick
 }
-function crew(row) {
+function crew(row,notice) {
   const s = new Stage(row)
+  s.notify=notice
   film.push(s)
   s.start()
 }
@@ -900,7 +941,7 @@ export function beginEvents(notice) {
   for (const row of agenda) {
     const key = row[0]
     if (interviews.includes(key)) {
-      crew(row)
+      crew(row,notice)
       continue
     }
     if (key === 'same' || key === 'fiat') {

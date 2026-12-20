@@ -1,5 +1,6 @@
 import { LIM_X, LIM_Z } from './extension.js'
-import { baseLanus, enLanus } from './lanusPlano.js'
+import { limitesLanus, enLanus } from './lanusPlano.js'
+import { corredor } from './corredorPlano.js'
 
 // The 3D interiors live outside the playable streets. Project each visitor
 // onto their actual entrance before calculating zoom, distance or direction.
@@ -43,8 +44,12 @@ export function equipoEnMapa(p) {
     const point = position(driver || q, q.space, q.train)
     if (south !== enLanus(point.z)) continue
     if (south) {
-      if (!(Math.abs(point.x) <= 275 && Math.abs(point.z - baseLanus) <= 270)) continue
-    } else if (!(Math.abs(point.x) <= LIM_X + 40 && Math.abs(point.z) <= LIM_Z + 40)) continue
+      const {minX,maxX,minZ,maxZ}=limitesLanus
+      if(point.x<minX-40||point.x>maxX+40||point.z<minZ-40||point.z>maxZ+40)continue
+    } else if (
+      !(Math.abs(point.x)<=LIM_X+40&&Math.abs(point.z)<=LIM_Z+40)&&
+      !(point.x>=corredor.west-40&&point.x<=corredor.east+40&&point.z>0&&point.z<=corredor.south+40)
+    )continue
     const together = rides && (q.rideId === rides || q.uid === rides)
     const x = together ? me.x : point.x,
       z = together ? me.z : point.z

@@ -1,14 +1,47 @@
 // The railway is 16.26 degrees off the map grid. d runs across the tracks,
 // t along them towards Temperley. The world offset keeps both areas online.
-export const baseLanus = 3600
-export const enLanus = (z) => z > 3100 && z < 4100
+export const baseLanus = 4600
+export const limitesLanus = Object.freeze({
+  minX: -1420,
+  maxX: 323,
+  minZ: baseLanus - 1340,
+  maxZ: baseLanus + 310,
+})
+// The guard band classifies collision queries that take a step beyond the kerb.
+export const enLanus = (z) => z > limitesLanus.minZ - 66 && z < limitesLanus.maxZ + 190
 export const via = (d, t) => [-2 + 0.96 * d - 0.28 * t, baseLanus + 0.28 * d + 0.96 * t]
 export const lateral = (x, z) => (x + 2) * 0.96 + (z - baseLanus) * 0.28
 export const tramo = (x, z) => -(x + 2) * 0.28 + (z - baseLanus) * 0.96
 export const rumbo = Math.atan2(0.96, 0.28)
+// West platform beside track 1. Coordinates match westEntrance in the model.
+export const andenOeste = Object.freeze({
+  oeste: -15.0,
+  este: -9.91,
+  inicio: -148,
+  fin: 86,
+  altura: 1.42,
+  entrada: -12,
+  anchoEscalera: 4.365,
+  pie: -15.10,
+  desembarco: -13.255,
+})
 export const cruces = [
-  { t: 21, width: 6.4, rise: -3.65, run: 11.6, steps: 22, title: 'Paso bajo nivel' },
-  { t: 94, width: 4.6, rise: 6.8, run: 14.8, steps: 40, title: 'Puente peatonal' },
+  {
+    t: 21,
+    width: 6.4,
+    rise: -3.65,
+    run: 11.6,
+    steps: 22,
+    title: 'Paso bajo nivel',
+  },
+  {
+    t: 94,
+    width: 4.6,
+    rise: 6.8,
+    run: 14.8,
+    steps: 40,
+    title: 'Puente peatonal',
+  },
 ]
 export function alturaLanus(x, z) {
   if (!enLanus(z)) return 0
@@ -18,11 +51,22 @@ export function alturaLanus(x, z) {
     if (Math.abs(t - c.t) > c.width / 2 || d >= 15 + c.run) continue
     return c.rise * Math.min(1, (15 + c.run - d) / c.run)
   }
+  const a = andenOeste
+  if (t > a.inicio && t < a.fin && lateral(x,z) < a.este) {
+    const west = lateral(x,z)
+    if (Math.abs(t - a.entrada) < a.anchoEscalera / 2 && west > a.pie && west < a.desembarco)
+      return a.altura * (west - a.pie) / (a.desembarco - a.pie)
+    if (west >= a.oeste && (west >= a.desembarco || Math.abs(t-a.entrada) >= a.anchoEscalera/2))
+      return a.altura
+  }
   return 0
 }
 export function viaCerrada(x, z, r) {
   if (Math.abs(lateral(x, z)) >= 15 + r) return false
   const t = tramo(x, z)
+  if (Math.abs(t) > 354) return false
+  const a = andenOeste, d = lateral(x,z)
+  if (r < 0.56 && d < a.este - r && t > a.inicio + r && t < a.fin - r) return false
   return !cruces.some((c) => Math.abs(t - c.t) < c.width / 2 - r)
 }
 export const puntosLanus = [
@@ -33,6 +77,17 @@ export const puntosLanus = [
   ['Puente peatonal', 'Escalera sobre las vías', ...via(-34, 94), rumbo, 0.255, 'lanus'],
   ['Lanús Este', '29 de Septiembre y 9 de Julio', ...via(31, 25), rumbo + 0.42, 0.015, 'lanus'],
   ['Centro de transbordo', 'Colectivos · Av. Hipólito Yrigoyen', -53, baseLanus + 9, -1.94, 0.02, 'lanus'],
+  ['Av. 25 de Mayo', 'Lanús Oeste · Centro comercial', -461, baseLanus + 63, -1.66, 0.055, 'lanus'],
+  [
+    'Carlos Casares',
+    'Gobernador Carlos Casares y Av. 25 de Mayo',
+    -1280,
+    baseLanus - 176,
+    -1.78,
+    0.055,
+    'lanus',
+  ],
+  ['Manuel Quindimil', 'Ex Máximo Paz · Hipólito Yrigoyen', -176.4, baseLanus - 1038.5, -2.25, 0.055, 'lanus'],
 ]
 export function nombreLanus(x, z) {
   const d = lateral(x, z),
