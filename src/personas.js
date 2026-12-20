@@ -6,9 +6,11 @@ export function humanModel(id, near = true) {
   const julio = id === 16,
     inspector = id === 17,
     vecino = id === 18,
+    guiso = id === 19,
+    granate = id === 20,
     guest = julio || inspector
   const g = new Batch(),
-    woman = !guest && (id % 4 === 1 || id % 4 === 3),
+    woman = !guest && !guiso && (id % 4 === 1 || id % 4 === 3),
     face = guest ? (julio ? 2 : 1) : ((id >> 1) % 4) + (woman ? 4 : 0)
   const skin = [0xce916c, 0xdba07e, 0xb87a58, 0x935c42, 0xe3aa85, 0xd59977, 0xb47a57, 0xd49773][face]
   const hair = vecino ? 0xb5ada4 : guest
@@ -18,12 +20,12 @@ export function humanModel(id, near = true) {
     : [0x251915, 0x512a16, 0x171313, 0x271713, 0x736353, 0x94683c, 0x1f1716, 0x41312b][id % 8]
   const shirt = [
     0xfff9ef, 0xbc5351, 0x2f475d, 0x3b534a, 0x864336, 0x24405c, 0x506e92, 0xddd3bc, 0x42474d, 0x898c77,
-    0x294034, 0x293039, 0x62666a, 0x8f4a2e, 0x212329, 0xbbabaa, 0x125bc8, 0x212837, 0x394571,
+    0x294034, 0x293039, 0x62666a, 0x8f4a2e, 0x212329, 0xbbabaa, 0x125bc8, 0x212837, 0x394571, 0x32342f, 0x772638,
   ][id]
   const pants = [0x232635, 0x2a3853, 0x524b45, 0x2a292b, 0x424f5d, 0x6c5649, 0x23304a, 0x587089][id % 8]
   const shoes = id % 3 === 2 ? 0xe4e0d9 : 0x252124,
     slim = vecino ? 1.21 : guest ? (julio ? 1.21 : 1.15) : woman ? 0.83 + (id % 5) * 0.022 : 0.97 + (id % 5) * 0.036
-  const style = [6, 1, 0, 3, 4, 5, 2, 7, 6, 7, 4, 1, 2, 5, 0, 3, 0, 0, 2][id]
+  const style = [6, 1, 0, 3, 4, 5, 2, 7, 6, 7, 4, 1, 2, 5, 0, 3, 0, 0, 2, 1, 6][id]
   const n = near ? 16 : 6
   function loft(c, rings, fx = 18, count = n) {
     if (!near && rings.length > 4)
@@ -40,7 +42,7 @@ export function humanModel(id, near = true) {
         const start = g.n.length
         const vs = [point(a, i), point(a, i + 1), point(b, i + 1), point(b, i)]
         const rear = Math.cos(((i + 0.5) * TAU) / count) < 0
-        const mapped = id !== 0 && !guest && (c === shirt || c === pants)
+        const mapped = id !== 0 && !guest && !guiso && !granate && (c === shirt || c === pants)
         const uv =
           guest && c === shirt
             ? vs.flatMap(([x, y]) => {
@@ -69,7 +71,8 @@ export function humanModel(id, near = true) {
               : undefined
         const fabric = vecino && near && (c === shirt || c === hair)
         const tag = c === shirt ? -2 : -3
-        g.face(vs, c, fx, fabric ? [tag, 0, tag, 0, tag, 0, tag, 0] : uv)
+        const jacket = guiso && c===shirt && (a[1]+b[1])*0.5>1.22?0xe3decb:c
+        g.face(vs, jacket, fx, fabric ? [tag, 0, tag, 0, tag, 0, tag, 0] : uv)
         let slope = ((a[3] - b[3] + (a[4] - b[4])) * 0.5) / Math.max(0.001, b[1] - a[1])
         for (let k = 0; k < 4; k++) {
           const t = ((i + (k === 1 || k === 2 ? 1 : 0)) * TAU) / count
@@ -212,6 +215,37 @@ export function humanModel(id, near = true) {
       [0, 1.648, -0.041, 0.109, 0.095],
       [0, 1.707, -0.024, 0.097, 0.093],
     ])
+  }
+  if(guiso){
+    const rings=[
+      [1.46,0.133,0.106,-0.017],
+      [1.53,0.124,0.139,-0.024],
+      [1.63,0.12,0.15,-0.018],
+      [1.72,0.114,0.135,-0.012],
+      [1.77,0.093,0.118,-0.011],
+      [1.792,0.057,0.061,-0.019],
+      [1.799,0.006,0.012,-0.019],
+    ]
+    const steps=near?20:9
+    const pt=([y,w,d,z],j,trim=0)=>{
+      const a=0.77+(j/steps)*(TAU-1.54)
+      return [(w-trim)*Math.sin(a),y,z+(d-trim)*Math.cos(a)]
+    }
+    for(let i=1;i<rings.length;i++){
+      const a=rings[i-1],b=rings[i]
+      for(let j=0;j<steps;j++)
+        g.face([pt(a,j),pt(a,j+1),pt(b,j+1),pt(b,j)],j<2||j>=steps-2?0x666956:0x4e5143,18)
+      for(const k of [0,steps])g.face([pt(a,k),pt(b,k),pt(b,k,0.015),pt(a,k,0.015)],0x373a32,18)
+    }
+    g.box(0,1.115,0.159,0.014,0.53,0.011,0x696858,0,18)
+  }
+  if(granate){
+    trunk(0xdccdae,[[1.371,0.107,0.092],[1.437,0.085,0.077],[1.471,0.073,0.074]])
+    for(const s of [-1,1]){
+      g.box(0.061*s,1.267,0.157,0.058,0.29,0.016,0x703044,0,18)
+      g.box(0.061*s,1.148,0.169,0.059,0.023,0.012,0xdbccad,0,18)
+    }
+    g.box(-0.121,1.299,0.147,0.037,0.044,0.01,0xf0d9bf,0,18)
   }
   if (id === 0) g.cyl(0, 1.72, -0.006, 0.122, 0.124, 0xf8f5ee, 24)
   if (!guest && near && id % 4 === 0) {

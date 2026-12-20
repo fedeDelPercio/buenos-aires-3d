@@ -16,6 +16,8 @@ for (const name of [
   'julio.mp3',
   'parada.mp3',
   'agua.mp3',
+  'alto-guiso.mp3',
+  'aguante-lanu.mp3',
   'calle.mp3',
   ...['alfajores', 'pellegrini', 'uruguay', 'florida', 'gol', 'radio', 'dale'].map((id) => id + '.mp3'),
 ]) {

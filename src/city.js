@@ -1,4 +1,4 @@
-import { enLanus, limitesLanus, viaCerrada, lateral, tramo, cruces, via } from './lanusPlano.js'
+import { enLanus, limitesLanus, viaCerrada, lateral, tramo, cruces, via, andenOeste } from './lanusPlano.js'
 import { barrioLanus } from './lanus.js'
 import { storefronts, relief } from './frentes.js'
 import { buildSkins, plinth } from './zocalos.js'
@@ -71,6 +71,10 @@ export function collide(x, z, r) {
       const d = lateral(x,z), t = tramo(x,z)
       for(const c of cruces) if(Math.abs(t-c.t) < c.width/2+r && Math.abs(d)<15+c.run+r) {
         ;[x,z] = via(Math.sign(d)*(15+c.run+r),t)
+      }
+      const a=andenOeste
+      if(Math.abs(t-a.entrada)<a.anchoEscalera/2+r && d>-21 && d<a.este) {
+        ;[x,z]=via(a.pie-r,t)
       }
     }
     const { minX, maxX, minZ, maxZ } = limitesLanus
@@ -815,6 +819,6 @@ export function city(data) {
   plazaLavalle()
   buildExtension({map,segments,batch,poly,strip,barrier,rect,trees,lights,label,shade,signal,crossing})
   decorarCorredor({map,segments,batch,poly,strip,barrier,rect,trees,lights,label,shade,signal,crossing,tree,lamp,closest})
-  barrioLanus({map,segments,barrier,tree,lamp,shade,signal})
+  barrioLanus({map,segments,barrier,tree,lamp,shade,signal,label})
   indexBlocks()
 }

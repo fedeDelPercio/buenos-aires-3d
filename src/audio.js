@@ -179,6 +179,8 @@ function clearInterviews() {
 // Cue ranges in seconds from the original broadcasts. Keep the interviewer's
 // voice in the recording, but animate the pedestrian only during their replies.
 const answers = {
+  'alto-guiso': [[0, 3.1]],
+  'aguante-lanu': [[0, 1.35]],
   // El vecino de la plaza. El «sí» breve del notero queda entre las dos frases.
   agua: [[0.34, 6.13], [6.68, 7.91]],
   julio: [

@@ -3,9 +3,9 @@
 export const baseLanus = 4600
 export const limitesLanus = Object.freeze({
   minX: -1420,
-  maxX: 235,
+  maxX: 323,
   minZ: baseLanus - 1340,
-  maxZ: baseLanus + 290,
+  maxZ: baseLanus + 310,
 })
 // The guard band classifies collision queries that take a step beyond the kerb.
 export const enLanus = (z) => z > limitesLanus.minZ - 66 && z < limitesLanus.maxZ + 190
@@ -13,6 +13,18 @@ export const via = (d, t) => [-2 + 0.96 * d - 0.28 * t, baseLanus + 0.28 * d + 0
 export const lateral = (x, z) => (x + 2) * 0.96 + (z - baseLanus) * 0.28
 export const tramo = (x, z) => -(x + 2) * 0.28 + (z - baseLanus) * 0.96
 export const rumbo = Math.atan2(0.96, 0.28)
+// West platform beside track 1. Coordinates match westEntrance in the model.
+export const andenOeste = Object.freeze({
+  oeste: -15.0,
+  este: -9.91,
+  inicio: -148,
+  fin: 86,
+  altura: 1.42,
+  entrada: -12,
+  anchoEscalera: 4.365,
+  pie: -15.10,
+  desembarco: -13.255,
+})
 export const cruces = [
   {
     t: 21,
@@ -39,12 +51,22 @@ export function alturaLanus(x, z) {
     if (Math.abs(t - c.t) > c.width / 2 || d >= 15 + c.run) continue
     return c.rise * Math.min(1, (15 + c.run - d) / c.run)
   }
+  const a = andenOeste
+  if (t > a.inicio && t < a.fin && lateral(x,z) < a.este) {
+    const west = lateral(x,z)
+    if (Math.abs(t - a.entrada) < a.anchoEscalera / 2 && west > a.pie && west < a.desembarco)
+      return a.altura * (west - a.pie) / (a.desembarco - a.pie)
+    if (west >= a.oeste && (west >= a.desembarco || Math.abs(t-a.entrada) >= a.anchoEscalera/2))
+      return a.altura
+  }
   return 0
 }
 export function viaCerrada(x, z, r) {
   if (Math.abs(lateral(x, z)) >= 15 + r) return false
   const t = tramo(x, z)
   if (Math.abs(t) > 354) return false
+  const a = andenOeste, d = lateral(x,z)
+  if (r < 0.56 && d < a.este - r && t > a.inicio + r && t < a.fin - r) return false
   return !cruces.some((c) => Math.abs(t - c.t) < c.width / 2 - r)
 }
 export const puntosLanus = [

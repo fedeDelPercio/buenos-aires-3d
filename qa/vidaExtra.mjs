@@ -109,7 +109,7 @@ for (const {
     )
 }
 const ids = walkers.filter((w) => w.civilId).map((w) => w.civilId)
-assert(ids.every((id) => id <= 2047 && (id < 500 || id >= 550)))
+assert(ids.every(id=>id<=4095&&(id<500||id>=550)&&(id<1500||id>=1628)))
 assert.equal(new Set(ids).size, ids.length)
 assert.equal(new Set(vehicles.map((o) => o.netId)).size, vehicles.length)
 sync.apply({ uid: 'a', stamp: 1, data: packet }, 'a')

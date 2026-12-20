@@ -2,7 +2,7 @@ import { createServer } from 'node:http'
 import { createHash, randomUUID } from 'node:crypto'
 import { WebSocketServer } from 'ws'
 import { getCache, waitUntil } from '@vercel/functions'
-import { snapshot } from '../protocol.mjs'
+import { isBusModel, maxVehicleModel, snapshot } from '../protocol.mjs'
 
 // Only short-lived presence. Room keys are capabilities in the URL fragment.
 // Never expose the connection token or keep chat history or player profiles.
@@ -32,7 +32,7 @@ function position(q) {
   }
 }
 function vehicle(c) {
-  if (!Number.isInteger(c?.id) || c.id < 0 || c.id > 29) return null
+  if (!Number.isInteger(c?.id) || c.id < 0 || c.id > maxVehicleModel) return null
   return {
     id: c.id,
     netId: int(c.netId, 0, 9999),
@@ -141,7 +141,7 @@ function pulseData(r) {
         int(s, 0, 110),
         int(h, 0, 68),
         int(b, 0, 100),
-        int(v, -2, 2047),
+        int(v, -2, 4095),
         int(d, 0, 250),
         int(t, 0, 10),
       ]),
@@ -255,10 +255,10 @@ function sanitize(q) {
       : null,
     car,
     drive: !!car,
-    bus: !!car && car.id >= 15 && car.id <= 26,
-    model: int(q.model, 0, 29),
+    bus: !!car && isBusModel(car.id),
+    model: int(q.model, 0, maxVehicleModel),
     transit:
-      transit && transit.id >= 15 && transit.id <= 26
+      transit && isBusModel(transit.id)
         ? {
             ...transit,
             ...position(q.transit),
@@ -278,7 +278,7 @@ function sanitize(q) {
               a.every(Number.isFinite) &&
               Number.isInteger(a[0]) &&
               a[0] >= 1 &&
-              a[0] <= 2047,
+              a[0] <= 4095,
           )
           .map(([id, x, z, a]) => [id, num(x, -1600, 1600), num(z, -1600, 5100), num(a, -100, 100)])
       : undefined,

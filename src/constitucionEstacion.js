@@ -1,4 +1,5 @@
 import { batch, poly, PI } from './engine.js'
+import { terminalConstitucion } from './corredorPlano.js'
 
 // Plaza Constitución, Buenos Aires. Original geometry based on views from
 // Avenida Brasil and the historic hall.
@@ -10,13 +11,24 @@ const roof = 0x363c43
 const iron = 0x29363a
 const glass = 0x3c4a4e
 const warm = 0xfbe2ab
+const scaleX=1.22, scaleZ=1.28
+const central={left:-5.52,right:6.75,ramp:54.5,start:62,end:165.9,height:1.42}
+export const puntoRocaConstitucion = [
+  terminalConstitucion[0]+8.53*scaleX, terminalConstitucion[1]+74.17*scaleZ
+]
+export function alturaConstitucion(x,z) {
+  const d=(x-terminalConstitucion[0])/scaleX, t=(z-terminalConstitucion[1])/scaleZ
+  const {left,right,ramp,start,end,height}=central
+  if(d<=left||d>=right||t<=ramp||t>=end)return 0
+  return Math.min(1,(t-ramp)/(start-ramp))*height
+}
 
 export function buildConstitucion(ctx, [ox, oz], yaw = 0) {
   const { barrier, label } = ctx
   const co = Math.cos(yaw),
     si = Math.sin(yaw)
-  const widthScale = 1.22,
-    lengthScale = 1.28
+  const widthScale = scaleX,
+    lengthScale = scaleZ
   const point = (x, z) => [
     ox + x * widthScale * co + z * lengthScale * si,
     oz - x * widthScale * si + z * lengthScale * co,
@@ -510,11 +522,11 @@ export function buildConstitucion(ctx, [ox, oz], yaw = 0) {
       }
     }
     for (const z of [64.28, 95.8, 128.02, 153.87]) {
-      box(x, 0.56, z, 0.49, 0.15, 2.68, 0x667273)
-      box(x - 0.19, 0.9, z, 0.096, 0.57, 2.66, 0x5e6666)
+      const h=x===1?central.height:0
+      box(x, 0.56+h, z, 0.49, 0.15, 2.68, 0x667273)
+      box(x - 0.19, 0.9+h, z, 0.096, 0.57, 2.66, 0x5e6666)
     }
   }
-  sign('4   ·   LANÚS', 1, 3.63, 64, 5.35, 0.7)
   sign('2   ·   ROCA', -13, 3.63, 64, 5.35, 0.7)
   sign('6   ·   TEMPERLEY', 14.76, 3.63, 64, 5.35, 0.7)
   edge(-25.35, 54.95, -25.35, 166)
@@ -525,49 +537,23 @@ export function buildConstitucion(ctx, [ox, oz], yaw = 0) {
     box(x, 2.27, 110.475, 0.19, 0.23, 111.03, plinth)
   }
 
-  // Parked Roca consist behind the platform edge. Streets and halls stay at
-  // ground level, so the locomotion controller does not need a new mode.
-  body = group(8.5, 104, 310)
-  const navy = 0x146088,
-    blue = 0x5095be,
-    pearl = 0xcbd4d6
-  for (let n = 0; n < 4; n++) {
-    const x = 8.53,
-      z = 74.17 + n * 19.18
-    box(x, 1.1, z, 2.55, 0.44, 18.61, iron)
-    box(x, 2.39, z, 2.53, 2.45, 18.61, pearl)
-    box(x, 3.72, z, 2.1, 0.27, 18.61, 0xb8c4c6)
-    box(x, 1.04, z + 9.52, 1.25, 0.37, 0.82, iron)
-    for (const s of [-1, 1]) {
-      box(x + s * 1.274, 1.49, z, 0.023, 0.43, 18.63, navy)
-      box(x + s * 1.28, 3.31, z, 0.035, 0.13, 18.64, blue)
-      for (const d of [-6.49, 0, 6.49]) {
-        box(x + s * 1.289, 2.33, z + d, 0.044, 1.98, 1.29, blue)
-        box(x + s * 1.321, 2.7, z + d, 0.038, 0.96, 1.1, 0x344852)
-        box(x + s * 1.354, 2.31, z + d, 0.035, 1.93, 0.037, iron)
-        box(x + s * 1.351, 1.363, z + d, 0.041, 0.068, 1.22, 0xe7b841)
-      }
-      for (const d of [-8.02, -4.54, -2.0, 2.0, 4.54, 8.02]) {
-        box(x + s * 1.301, 2.66, z + d, 0.062, 1.0, 1.875, iron)
-        box(x + s * 1.325, 2.66, z + d, 0.052, 0.873, 1.748, 0x415862)
-        box(x + s * 1.362, 2.61, z + d, 0.019, 0.029, 1.72, 0x60737c)
-      }
-      for (const d of [-7.29, -5.92, 5.92, 7.29]) {
-        box(x + s * 0.9, 0.58, z + d, 0.34, 0.7, 0.76, iron)
-        box(x + s * 0.93, 0.63, z + d, 0.32, 0.27, 0.56, 0x596164)
-      }
-    }
-    if (n === 0) {
-      const nose = z - 9.322
-      box(x, 1.8, nose - 0.11, 2.49, 0.88, 0.26, blue)
-      box(x, 3.19, nose - 0.05, 2.45, 0.67, 0.26, pearl)
-      box(x, 2.68, nose - 0.19, 2.15, 0.83, 0.11, iron)
-      for (const s of [-1, 1]) {
-        box(x + s * 0.542, 2.67, nose - 0.254, 0.97, 0.73, 0.04, 0x344952)
-        box(x + s * 0.884, 1.73, nose - 0.27, 0.28, 0.17, 0.083, 0xf84f33, 0, 3.3)
-      }
-      box(x, 0.985, nose - 0.27, 0.56, 0.31, 0.65, iron)
-      sign('TRENES ARGENTINOS', x, 3.23, nose - 0.26, 1.85, 0.29)
-    }
+  // The central platform actually reaches the passenger floor of the Roca.
+  // Its ramp begins at the concourse and leaves the crossings behind it open.
+  const {left,right,start:platformStart,ramp,end,height}=central
+  body=group(1,99)
+  box((left+right)/2,height*.49,(platformStart+end)/2,right-left,height,end-platformStart,0x827d71)
+  paving(left,right,platformStart,end,height,0xb1a491,'stone',2.9)
+  const topAt = (a,b)=>height*(a-b)/(platformStart-ramp)
+  const y0=0.074
+  const rampAt=z=>y0+(1-y0/height)*topAt(z,ramp)
+  face([[left,y0,ramp],[left,height,platformStart],[right,height,platformStart],[right,y0,ramp]],0xbdb4a2)
+  for (const d of [left,right]) {
+    face([[d,y0,ramp],[d,height,platformStart],[d,y0,platformStart]],plinth)
+    edge(d,ramp,d,platformStart)
+    box(d+(d===left?0.22:-0.22),height+0.008,(platformStart+end)/2,0.27,0.016,end-platformStart,0xdab951)
   }
+  for(let z=ramp+0.46;z<platformStart;z+=0.55)
+    box((left+right)/2,rampAt(z)+0.007,z,right-left-0.14,0.015,0.044,0x978b78)
+  box(1,3.87,69.085,5.37,0.79,0.13,iron)
+  sign('4   ·   LANÚS',1,3.87,69,5.18,0.66)
 }

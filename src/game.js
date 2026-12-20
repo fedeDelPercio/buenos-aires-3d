@@ -11,6 +11,7 @@ import { campeonato } from './campeon.js'
 import { taxi } from './taxi.js'
 import { comercios } from './comercios.js'
 import { subte } from './subte.js'
+import { rocaViaje } from './rocaViaje.js'
 import { firstPerson } from './primeraPersona.js'
 import { beginEvents, eventStep, eventPrompt, eventUse, festival, visitEvent, leaveEvents } from './calle.js'
 import { reflectBus } from './salon.js'
@@ -18,6 +19,7 @@ import { busAction, busAtDoor, busPrompt, signalStop, walkAisle, followBus, visi
 import { eyeOffset, profile } from './dimensiones.js'
 import { enLanus, alturaLanus } from './lanusPlano.js'
 import { animarTren } from './lanusEstacion.js'
+import { alturaConstitucion } from './constitucionEstacion.js'
 import { jump, ground } from './salto.js'
 import { elevator, resetLift, liftAction, useLift, walkTower } from './ascensor.js'
 import { cockpit, instruments, cabinClip, cabinView } from './cabina.js'
@@ -192,11 +194,11 @@ function menu(mode = '') {
     $('#autoTime').checked = state.auto
   }
 }
-let metro, shops, cab, fiesta, online, pulso, bag
-const local = () => (metro.inside ? metro : shops.inside ? shops : null)
+let metro, roca, shops, cab, fiesta, online, pulso, bag
+const local = () => (roca?.inside ? roca : metro.inside ? metro : shops.inside ? shops : null)
 function nearDoor() {
   if (p.drive || p.transit || p.ride || p.change || p.shared) return null
-  return local() || (shops.prompt() ? shops : metro.prompt() ? metro : null)
+  return local() || (shops.prompt() ? shops : metro.prompt() ? metro : roca?.prompt() ? roca : null)
 }
 function offer() {
   if (pulso?.active || p.airborne || p.jump) return ''
@@ -507,7 +509,7 @@ function locomotion(dt) {
     const walking = !p.airborne && Math.hypot(dx, dz) > 0.1
     step += walking ? dt * (sprint ? 14 : 10) : 0
     p.y =
-      1.715 + alturaLanus(p.x,p.z) +
+      1.715 + alturaLanus(p.x,p.z) + alturaConstitucion(p.x,p.z) +
       ([186, 224, -183, -216].some((z) => Math.abs(p.x + 0.026 * z) < 3 && Math.abs(p.z - z) < 15.5)
         ? 0.39
         : 0) +
@@ -1123,6 +1125,7 @@ function frame(now) {
     hands.tick(dt, walk)
     cab.tick(dt)
     metro.tick(dt)
+    roca.tick(dt)
     shops.tick(dt)
     fiesta.tick(dt)
   }
@@ -1133,7 +1136,9 @@ function frame(now) {
   if (indoors) p.indoors = true
   const attr = indoors ? 'yes' : 'no'
   if ($('#hud').dataset.local !== attr) $('#hud').dataset.local = attr
-  state.space = metro.inside
+  state.space = roca.inside
+    ? roca.space
+    : metro.inside
     ? metro.space || 'metro-' + metro.status.station
     : shops.inside
       ? 'local-' + shops.status.name + '-' + shops.status.place
@@ -1231,6 +1236,17 @@ export async function start() {
   cab = taxi(services)
   metro = subte({ ...services, buy: (kind, cost, vendor) => hands.take(kind, null, cost, vendor) })
   shops = comercios({ ...services, buy: (kind, cost, vendor) => hands.take(kind, null, cost, vendor) })
+  roca = rocaViaje({
+    p,
+    toast,
+    onBoard() {
+      cab.leave()
+      online?.unride()
+      ground(p)
+      hands.reset()
+      stopVoice()
+    },
+  })
   actividades(state, metro, shops, cab, p)
   fiesta = campeonato(services)
   hands = firstPerson(p, state, dash, toast, (kind) => pulso?.z.consume(kind))
@@ -1291,6 +1307,7 @@ export async function start() {
       liftAction,
       festival,
       metro,
+      roca,
       shops,
       cab,
       fiesta,

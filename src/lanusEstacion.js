@@ -19,7 +19,7 @@ const enamel = 0x09518a,
 const lamp = 0xffefc3,
   safety = 0xe5bc40
 const signs = {}
-let station, train, doors, waiting
+let station, waiting, train
 const sides = [-1, 1]
 function group(parent) {
   const node = new T.Group()
@@ -476,8 +476,9 @@ function cab(b, labels, dir, z) {
   b.box(0, 0.972, front(0.772), 0.45, 0.263, 0.482, slate)
 }
 
-function trainCar(b, labels, leaves, n) {
+function trainCar(b, labels, leaves, glazing, n, ends) {
   const z = n * 25.6
+  const interior = n === 0
   b.box(0, 1.24, z, 3.19, 0.349, 24.5, navy)
   b.box(0, 3.627, z, 3.195, 0.294, 24.5, pearl)
   b.box(0, 3.909, z, 2.48, 0.332, 24.5, 0xc1c6c6)
@@ -508,7 +509,7 @@ function trainCar(b, labels, leaves, n) {
       const t = z + m
       if (s < 0) {
         b.box(-1.528, 1.421, t, 0.191, 0.041, 1.425, safety)
-        b.box(-0.143, 2.49, t, 0.089, 2.16, 1.62, 0x475968)
+        if (!interior) b.box(-0.143, 2.49, t, 0.089, 2.16, 1.62, 0x475968)
         b.box(-0.49, 3.431, t, 0.23, 0.048, 1.394, lamp, 0, 2)
         b.cyl(-0.758, 1.424, t, 0.028, 2.044, safety, 6)
       }
@@ -528,16 +529,25 @@ function trainCar(b, labels, leaves, n) {
         [u, 7.17],
         [z + q * 10.783, 2.934],
       ]) {
-        b.box(1.562 * s, 2.45, center, 0.079, 2.103, len, white)
+        if (interior) {
+          b.box(1.562 * s, 1.913, center, 0.079, 0.967, len, white)
+          b.box(1.562 * s, 3.48, center, 0.079, 0.31, len, white)
+        } else b.box(1.562 * s, 2.45, center, 0.079, 2.103, len, white)
         b.panel(x, 1.536, center, len, 0.254, (s * PI) / 2, sky)
-        b.panel(x, 2.833, center, len, 1.106, (s * PI) / 2, ink)
+        if (!interior) b.panel(x, 2.833, center, len, 1.106, (s * PI) / 2, ink)
       }
+      const panes = interior ? glazing : b
       for (let j = -1; j <= 1; j++) {
         const t = u + 2.322 * j
-        b.panel(x + s * 0.005, 2.833, t, 2.125, 0.938, (s * PI) / 2, 0x294858, 3)
+        panes.panel(x + s * 0.005, 2.833, t, 2.125, 0.938, (s * PI) / 2, 0x294858, 3)
         b.panel(x + s * 0.01, 3.142, t, 2.141, 0.035, (s * PI) / 2, post)
+        if (interior) {
+          for (const side of sides) b.box(s * 1.565, 2.853, t + side * 1.139, 0.068, 1.026, 0.182, ink)
+          for (const y of [2.356, 3.332]) b.box(s * 1.553, y, t, 0.091, 0.059, 2.345, ink)
+        }
       }
-      b.panel(x + s * 0.005, 2.833, z + q * 10.783, 2.34, 0.938, (s * PI) / 2, 0x294858, 3)
+      panes.panel(x + s * 0.005, 2.833, z + q * 10.783, 2.34, 0.938, (s * PI) / 2, 0x294858, 3)
+      if (interior) for (const side of sides) b.box(s*1.56,2.85,z+q*10.783+side*1.315,0.09,1.07,0.293,white)
       sign(labels, 'roca', x + s * 0.006, 1.948, u, 2.69, 0.31, (s * PI) / 2, 0)
       sign(labels, 'bandera', x + s * 0.006, 1.964, z + q * 10.798, 0.551, 0.201, (s * PI) / 2, 0)
     }
@@ -545,12 +555,12 @@ function trainCar(b, labels, leaves, n) {
     b.box(0, 4.145, z + s * 5.85, 2.12, 0.223, 3.73, steel)
     for (let i = -3; i <= 3; i++) b.box(0, 4.27, z + s * 5.85 + i * 0.363, 1.89, 0.046, 0.116, slate)
   }
-  if (n < 3) {
+  if (n < ends[1]) {
     for (let j = 0; j < 6; j++)
       b.box(0, 2.47, z + 12.34 + j * 0.184, 2.663 - (j % 2) * 0.17, 2.232, 0.185, j % 2 ? slate : ink)
   }
   for (const s of sides) {
-    if (n === 3 * s) cab(b, labels, s, z)
+    if (n === ends[s < 0 ? 0 : 1]) cab(b, labels, s, z)
     else b.box(0, 2.54, z + s * 12.202, 3.195, 2.56, 0.087, steel)
   }
   if (n === -2 || n === 1) {
@@ -563,20 +573,66 @@ function trainCar(b, labels, leaves, n) {
   }
 }
 
-function roca() {
-  train = group(station)
-  train.name = 'Línea Roca · Plaza Constitución'
-  train.position.x = tracks[0]
+function passengerCabin(b, labels) {
+  b.box(0, deck-0.033, 0, 3.08, 0.066, 24.30, 0x5c6870)
+  b.box(0, 3.518, 0, 2.43, 0.077, 24.3, 0xb9bfba)
+  for (let z=-11.7; z<12.2; z+=1.4) {
+    for(const side of sides) b.box(side * 0.86, 3.475, z, 0.126, 0.04, 1.354, 0xeff7ed,0,4)
+  }
+  for (const direction of sides) {
+    const z=direction*12.06
+    b.box(0,2.521,z,3.053,2.22,0.102,0xc5cbc8)
+    b.box(0,2.515,z-direction*0.061,0.951,2.15,0.104,0x7e8a8d)
+    b.box(0,2.776,z-direction*0.128,0.512,0.657,0.032,0x313f49)
+    b.box(0.33,2.35,z-direction*0.129,0.08,0.15,0.053,0xdbbc51)
+    for(const side of sides){
+      for(const t of [1.51,3.29,5.08,6.86]){
+        const u=direction*t
+        b.box(side*1.245,deck+0.367,u,0.53,0.63,1.41,0xa6aeaf,0)
+        b.box(side*1.225,deck+0.655,u,0.58,0.16,1.415,0x356980,0)
+        b.box(side*1.465,deck+0.91,u,0.16,0.536,1.415,0x356980,0)
+        b.box(side*0.96,deck+0.8,u+0.78,0.095,0.36,0.071,0xdebd55)
+        b.box(side*0.96,deck+0.954,u+0.78,0.12,0.094,0.342,0xe5ca6e)
+      }
+      for(const t of [1.18,7.65,9.7]) {
+        const v=direction*t
+        b.cyl(side*0.86,deck,v,0.035,2.084,safety,8)
+        b.cyl(side*0.86,deck,v,0.059,0.045,steel,10)
+      }
+      b.box(side*0.78,3.37,direction*6.19,0.041,0.044,11.9,safety)
+      for(let t=2.15;t<10.3;t+=0.76) {
+        const v=direction*t
+        for(const gap of [-0.09,0.09]) b.box(side*0.78,3.245,v+gap,0.023,0.212,0.026,steel)
+        b.box(side*0.78,3.149,v,0.045,0.032,0.203,safety)
+      }
+      sign(labels,'roca',side*1.524,3.447,direction*4.21,1.77,0.177,-side*PI/2,1)
+    }
+  }
+}
+
+export function formarRoca(parent, from, to, clipLanus = false) {
+  const root = group(parent)
+  root.name = 'Formación Línea Roca'
   const b = new Batch(),
     labels = new Batch(),
+    glazing = new Batch(),
     leaves = [new Batch(), new Batch()]
-  for (let i = -3; i <= 3; i++) trainCar(b, labels, leaves, i)
-  b.mesh('mobile', train, 1)
-  labels.mesh('lanuspanel', train, 1)
-  doors = leaves.map((leaf) => leaf.mesh('mobile', train, 1))
+  for (let i = from; i <= to; i++) trainCar(b, labels, leaves, glazing, i, [from,to])
+  b.mesh('mobile', root, 1)
+  glazing.mesh('windows', root, 1)
+  const inside = new Batch()
+  passengerCabin(inside, labels)
+  inside.mesh('salon', root, 1)
+  labels.mesh('lanuspanel', root, 1)
+  const doors = leaves.map((leaf) => leaf.mesh('mobile', root, 1))
+  const setDoors = opening => {
+    doors[0].position.z = -0.71*opening
+    doors[1].position.z = 0.71*opening
+  }
+  if (!clipLanus) return { root, setDoors }
   // Cut the train at the scenic railway boundary, even in aerial views.
   const clipped = new Map()
-  for (const mesh of train.children) {
+  for (const mesh of root.children) {
     const src = mesh.material
     if (!clipped.has(src)) {
       const mat = src.clone()
@@ -589,6 +645,7 @@ function roca() {
     }
     mesh.material = clipped.get(src)
   }
+  return { root, setDoors }
 }
 
 export function construirEstacion() {
@@ -621,21 +678,20 @@ function equiparEstacion() {
   labels.mesh('lanuspanel', station, 1)
   waiting = group(station)
   passengers(waiting)
-  roca()
+  train = formarRoca(station, -3, 3, true)
+  train.root.position.x = tracks[0]
+  train.setDoors(1)
 }
 
-const distance = (t) => (t > 16 ? 160 + (t - 16) * 20 : 0.625 * t * t)
-export function animarTren(time) {
+export function moverRocaLanus(offset, doors) {
+  if (!train) return
+  train.root.position.z = offset
+  train.setDoors(doors)
+}
+export function animarTren() {
   if (!station) return
   const { x, z } = camera.position
   station.visible = Math.abs(z - baseLanus) < 755 && Math.abs(x) < 640
   if (!station.visible) return
   waiting.visible = Math.hypot(x, z - baseLanus) < 235
-  const phase = (time + 23) % 78
-  train.position.z = phase < 28 ? distance(28 - phase) : phase > 46 ? -distance(phase - 46) : 0
-  train.visible = Math.abs(train.position.z) < 385
-  const opening = Math.max(0, Math.min(1, phase - 29, 44 - phase))
-  const offset = opening * opening * (3 - 2 * opening) * 0.71
-  doors[0].position.z = -offset
-  doors[1].position.z = offset
 }

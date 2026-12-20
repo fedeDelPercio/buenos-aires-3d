@@ -131,6 +131,19 @@ try {
   assert.equal(next.drive, false)
   assert.equal(next.pulse.mission, 'abc')
   console.log('OK · formato compacto, datos privados excluidos y asientos actualizados')
+  const lanus = { room: key(), token: key(), compact: 1 }
+  const observer = { ...lanus, token: key(), q: { x: -74, z: 4621, name: 'Test Lanús' } }
+  const bus = { id: 33, netId: 2014, line: '79' }
+  const driver = await post(0, { ...lanus, q: { x:-69, z:4621, drive:true, car:bus } })
+  const driving = (await post(0,observer)).players.find(p=>p.uid===driver.uid)
+  assert.equal(driving.bus,true)
+  assert.equal(driving.car.id,33)
+  assert.equal(driving.car.line,'79')
+  await post(0,{...lanus,q:{x:-69,z:4621,transit:{...bus,x:-69,z:4621,driver:8,occupied:true}}})
+  const boarding = (await post(0,observer)).players.find(p=>p.uid===driver.uid)
+  assert.equal(boarding.transit.id,33)
+  assert.equal(boarding.drive,false)
+  console.log('OK · conducir y subir a un colectivo de Lanús sobreviven la validación de la sala')
 } finally {
   for (const s of servers) s.close()
   hooks.deregister()

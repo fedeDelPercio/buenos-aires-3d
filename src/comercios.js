@@ -6,6 +6,8 @@ import { accesosComerciales } from './frentes.js'
 import { board, panel, restaurant, kiosk, X, fmt } from './comercioArte.js'
 import { lobby, auditorium, cartelera } from './comercioTeatro.js'
 import { ding } from './audio.js'
+import { comerciosLanus } from './lanusComercios.js'
+import { lasPalmasInterior } from './lasPalmasInterior.js'
 
 const order = [
   'Maxikiosko',
@@ -19,17 +21,30 @@ const order = [
   'Tabaris',
   'Astros',
 ]
-const price = { burger: 5500, chocolate: 1500, soda: 1800, ticket: 6000 }
-const product = { burger: 'Hamburguesa', chocolate: 'Alfajor', soda: 'Lata', ticket: 'Platea' }
+const price = { burger: 5500, pizza: 3800, chocolate: 1500, soda: 1800, ticket: 6000 }
+const product = { burger: 'Hamburguesa', pizza: 'Porción de muzzarella', chocolate: 'Alfajor', soda: 'Lata', ticket: 'Platea' }
+const restaurantesLanus = new Map([
+  ['las-palmas','pizza'], ['mcd-lanus-oeste','burger'], ['mcd-lanus-este','burger'],
+])
 function entryDoors() {
   const doors = [
     { name: 'McDonald’s', type: 'burger', x: 75.37, z: 15.8, r: -PI * 0.75 },
     ...order
       .map((name) => accesosComerciales.find((d) => d.name === name && Math.abs(d.z) < 32))
       .filter(Boolean),
+    ...comerciosLanus.filter(d=>restaurantesLanus.has(d.id)&&d.door).map(d=>({
+      id:d.id,
+      name:d.name,
+      type:restaurantesLanus.get(d.id),
+      x:d.door[0],
+      z:d.door[1],
+      r:d.r??Math.atan2(d.x-d.door[0],d.z-d.door[1]),
+      arrival:d,
+    })),
   ]
   const tags = {
     burger: board('ENTRADA', '#241e1b', '#ffcb28', 78),
+    pizza: board('ENTRADA', '#752b2b', '#f8e7bd', 78),
     kiosco: board('ABIERTO  24 H', '#12326a', '#ffeb58', 67),
     teatro: board('BOLETERÍA', '#641c21', '#ffedaa', 69),
   }
@@ -41,18 +56,21 @@ function entryDoors() {
     door.nx = nx
     door.nz = nz
     door.show = type === 'teatro' ? index++ % 2 : null
-    const [xx, zz] = collide(x + nx * 2.86, z + nz * 2.86, 0.38)
+    const [xx, zz] = door.arrival
+      ? [door.arrival.x,door.arrival.z]
+      : collide(x + nx * 2.86, z + nz * 2.86, 0.38)
     door.to = {
+      id:door.id,
       name,
       detail:
-        type === 'teatro'
+        door.arrival?.detail??(type === 'teatro'
           ? cartelera[door.show] + ' · Platea ' + fmt(price.ticket)
           : type === 'burger'
             ? 'Corrientes y Carlos Pellegrini'
-            : 'Kiosco 24 h · Alfajores y bebidas',
+            : 'Kiosco 24 h · Alfajores y bebidas'),
       x: xx,
       z: zz,
-      a: PI + r,
+      a: door.arrival?.a??PI + r,
       pitch: 0.041,
     }
     const width = type === 'burger' ? 1.36 : 1.13
@@ -117,7 +135,9 @@ export function comercios({ p, state, toast, wallet, buy }) {
     if (!rooms.has(roomKey))
       rooms.set(
         roomKey,
-        key === 'burger'
+        key === 'pizza'
+          ? lasPalmasInterior()
+          : key === 'burger'
           ? restaurant()
           : key === 'kiosco'
             ? kiosk()
@@ -142,7 +162,9 @@ export function comercios({ p, state, toast, wallet, buy }) {
         toast(cartelera[here.show] + ' · Acercate a la boletería')
       } else
         toast(
-          key === 'burger'
+          key === 'pizza'
+            ? 'Pedí una porción en el mostrador'
+            : key === 'burger'
             ? 'Pedí tu hamburguesa en la caja'
             : 'Alfajores en la caja izquierda · Latas a la derecha',
         )
@@ -190,6 +212,7 @@ export function comercios({ p, state, toast, wallet, buy }) {
     let kind
     if (place === 'teatro' && p.z > 2.42 && Math.abs(x) < 2.35) kind = 'ticket'
     if (place === 'burger' && p.z > 4.56 && Math.abs(x) < 2.5) kind = 'burger'
+    if (place === 'pizza' && p.z > 7.48 && Math.abs(x) < 2.35) kind = 'pizza'
     if (place === 'kiosco' && p.z > 2.31) kind = x < -0.44 ? 'soda' : 'chocolate'
     if (kind)
       return {

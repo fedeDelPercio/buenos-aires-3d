@@ -1,0 +1,21 @@
+# Comercios de Lanús
+
+Los modelos son recreaciones exteriores hechas con geometría y materiales del juego. Las numeraciones se verificaron con el comercio, mapas o directorios. Las entradas de los locales de Iberlucea y Moreno se ubican sobre el tramo verificado con ajustes de vereda para que tengan aperturas transitables. Las fotografías se consultaron como referencia y no se incluyeron como texturas.
+
+| Lugar | Dirección | Referencias usadas |
+|---|---|---|
+| Pizzería Las Palmas | Av. Hipólito Yrigoyen 4498 | [Ubicación en OpenStreetMap](https://www.openstreetmap.org/node/1060505848) y [fotografía del toldo rojo sobre Yrigoyen](https://www.tripadvisor.com.ar/Restaurant_Review-g2199826-d7285199-Reviews-Las_Palmas-Lanus_Capital_Federal_District.html). |
+| McDonald’s, Lanús Oeste | Av. Hipólito Yrigoyen 4475 | [Ubicación en OpenStreetMap](https://www.openstreetmap.org/node/1652877981) y [dirección de la sucursal](https://es.restaurantguru.com/McDonalds-Lanus-Oeste). Se conserva la fachada ya modelada. |
+| McDonald’s, Lanús Este | Av. 9 de Julio 1196 | [Ubicación en OpenStreetMap](https://www.openstreetmap.org/node/5292630349), [dirección en Waze](https://www.waze.com/live-map/directions/ar/provincia-de-buenos-aires/lanus/mcdonalds?to=place.ChIJ62cauXfNvJUR4k0Rfcxt7B8) y [entorno inmediato durante la renovación de 9 de Julio](https://www.lanushoy.com.ar/noticias/7429-lanus-gobierno-comenzo-la-puesta-en-valor-de-la-9-de-julio). |
+| Burger King, Lanús Este | Av. 9 de Julio 1415 | [Ubicación en OpenStreetMap](https://www.openstreetmap.org/node/5293976569) y [dirección registrada por la Provincia](https://www.gba.gob.ar/content/gastronomia). El exterior interpreta el frente comercial de la cadena. |
+| Baum | Del Valle Iberlucea 2714 | [Ficha, fachada y terraza](https://godiamo.com.ar/bares/baum-lanus/). |
+| Refugio Patagonia | Del Valle Iberlucea 2617 | [Ficha con mapa y fotos](https://www.elcaminodelacerveza.com/donde-tomar/refugio-patagonia-lanus). |
+| Big Pons | José María Moreno 101 | [Dirección, con enlace al mapa del local](https://www.bigpons.com.ar/sucursales) y [referencia visual de la marca](https://negozona.com/anuncios/13677). |
+| OMI | José María Moreno 142 | [Fotos exteriores con el arco de entrada](https://es.restaurantguru.com/Omi-Bar-Lanus-Lanus-Oeste) y [ficha del local](https://www.guiazonasur.com/comercio/Omi-Lan%C3%BAs/Lan%C3%BAs-Oeste/Cervecerias-Artesanales/5952). |
+| La Panera Rosa | Del Valle Iberlucea 2524 | [Directorio de la marca](https://linktr.ee/La.Panera.Rosa) y [fotos del local](https://es.restaurantguru.com/La-panera-rosa-lanus-Lanus-Oeste). |
+| Vea | Av. Hipólito Yrigoyen 4174 | [Polígono del edificio en OpenStreetMap](https://www.openstreetmap.org/way/546194227) y [dirección](https://ar.near-place.com/vea-avenida-hipolito-yrigoyen-4174-lanus). |
+| Municipalidad de Lanús | Av. Hipólito Yrigoyen 3863 | [Inventario oficial](https://www.lanus.gob.ar/lugares-emblematicos) y [foto del acceso vidriado, la escalera pintada y el cartel](https://www.lanus.gob.ar/noticias/3191-feriados-por-festividades-conoce-los-horarios-de-los-servicios-municipales-durante-el-31-de-diciembre-y-1o-de-enero). |
+| El Patio Lanusita | Del Valle Iberlucea 2746–2748 | [Ficha y dirección](https://www.urbanocotidiano.com/guia-comercial-argentina/ficha/el-patio-lanusita), [publicaciones del comercio](https://www.foodyas.com/AR/Lan%C3%BAs/112290574569333/El-Patio-Lanusita) y [referencias visuales de patio y mobiliario](https://es.restaurantguru.com/El-patio-de-Hot-Lanus-Este). |
+| Dolce Vita | Del Valle Iberlucea 2824 | [Dirección en la carta del comercio](https://esa-cdn.menuweb.menu/storage/media/companies_menu_pdf/49240125/dolce-vita-lanus-oeste-carta.pdf) y [referencias de fachadas de la calle](https://www.eldiariosur.com/lanus/2021/8/23/lanus-la-semi-peatonal-de-del-valle-iberlucea-se-extendera-mas-dias-48829.html). |
+
+Las coordenadas de OpenStreetMap se proyectaron como en el [plano de Lanús](lanus.md). Los datos derivados de OpenStreetMap se ofrecen bajo [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/), © [colaboradores de OpenStreetMap](https://www.openstreetmap.org/copyright). El andén y las funciones de restaurantes se implementan por separado.

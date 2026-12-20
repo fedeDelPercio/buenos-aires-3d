@@ -22,8 +22,20 @@ export function busAtDoor(p) {
   }
 }
 // Pull in to the central island without moving the path of through traffic.
-export function configureService(r) {
+export function configureService(r, platforms) {
   if (!r.cars[0].bus) return
+  if(platforms) {
+    r.loop=true
+    r.stations=platforms.map(([X,Z])=>{
+      let best=0, nearest=Infinity
+      for(let t=0;t<r.len;t+=0.25) {
+        const [x,z]=r.at(t),distance=(x-X)**2+(z-Z)**2
+        if(distance<nearest){nearest=distance;best=t}
+      }
+      return best
+    }).sort((a,b)=>a-b)
+    return
+  }
   const north = !r.cars[0].south
   r.stations = []
   for (const z of north ? [195, -180] : [-195, 180]) {
@@ -55,15 +67,17 @@ export function serviceGap(o, r, dt, gap, rider) {
     return 0
   }
   if (rider) {
-    gap = Math.min(gap, r.len - o.t - 3)
+    if(!r.loop)gap = Math.min(gap, r.len - o.t - 3)
     if (rider.stop != null) {
-      const left = rider.stop - o.t
+      let left = rider.stop - o.t
+      if(r.loop&&left<-0.025)left+=r.len
       if (left < 0.3 || o.speed === 0) return 0
       gap = Math.min(gap, left)
     }
   }
   for (const t of r.stations) {
     let d = t - o.t
+    if(r.loop&&d<-0.05)d+=r.len
     if (d > 40 || d < -0.05 || o.lastStop === t) continue
     if (d < 0.05) {
       o.hold = 5
@@ -161,6 +175,7 @@ export function signalStop(p) {
   const { o } = q
   q.stop = o.t + (o.speed * o.speed) / 12
   const lane = routes.find((r) => r.cars.includes(o))
+  if(lane?.loop)q.stop%=lane.len
   for (const b of lane?.blocks || []) {
     if (q.stop > b.stop && q.stop < b.end) q.stop = o.t <= b.stop ? b.stop : b.end + 0.2
   }

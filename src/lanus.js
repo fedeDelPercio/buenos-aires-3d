@@ -1,9 +1,10 @@
 import { batch, strip, poly, textures, rect, canvasTex, PI } from './engine.js'
 import { centralRoadCount, centralLotCount, lanusMapa as data } from './lanusMapa.js'
 import { contornoLanus, nucleoLanus } from './lanusGeografia.js'
-import { baseLanus as B, cruces, via, rumbo } from './lanusPlano.js'
+import { baseLanus as B, andenOeste, cruces, via, rumbo } from './lanusPlano.js'
 import { construirEstacion } from './lanusEstacion.js'
 import { construirLocales, lotesLocales } from './lanusLocales.js'
+import { construirComerciosLanus, recortarComerciosLanus } from './lanusComercios.js'
 
 const steel = 0x475960,
   silver = 0xb7bfc1,
@@ -15,8 +16,8 @@ const titles = [
   '↓   Lanús Este     •     9 de Julio',
   '↓   Lanús Oeste     •     Av. Yrigoyen',
   '↗   Puente peatonal',
-  'DÁRSENA  1     |     33    45    51    59    79',
-  'DÁRSENA  2     |     37    60    100    271',
+  'DÁRSENA  1     |     33    45    51    79',
+  'DÁRSENA  2     |     37    60    271',
   'Trenes Argentinos    |    Lanús',
   'LANÚS    •    Centro de Transbordo',
   'Línea Roca     →',
@@ -82,22 +83,40 @@ function plaza({ barrier }) {
   for (const side of [-1, 1]) {
     pave(side * 545, side * (15 + c.run), lo, hi)
     const d = side * 15
+    const openings = [...cruces, { t: 360, width: 0 }]
+    if (side < 0) openings.unshift({ t: andenOeste.entrada, width: andenOeste.anchoEscalera })
     let prev = -360
-    for (const { t, width } of [...cruces, { t: 360, width: 0 }]) {
+    for (const { t, width } of openings) {
       const end = t - width * 0.5
       barrier(...via(d, prev), ...via(d, end), 0.085)
       for (let k = prev; k < end; k += 3) {
         const n = Math.min(3, end - k),
           m = k + n / 2
-        if (side < 0 && k > -30 && k < 2) continue
         box(d, 0.18, m, 0.18, 0.36, n, 0x737878)
         box(d, 1.06, k, 0.085, 2.12, 0.088, steel)
         for (const y of [0.47, 1.94]) box(d, y, m, 0.07, 0.07, n, steel)
-        if (Math.abs(k) < 200 && !(side < 0 && k > -30 && k < 2))
+        if (Math.abs(k) < 200)
           for (let j = 0.24; j < n; j += 0.24) box(d, 1.16, k + j, 0.024, 1.55, 0.024, steel)
       }
       prev = t + width * 0.5
     }
+  }
+  // Keep the platform edge passable only through the train interaction.
+  // The public underpass still crosses beneath without a 2D collision.
+  const a = andenOeste,
+    bypass = cruces[0],
+    edge = a.este
+  barrier(...via(edge, a.inicio), ...via(edge, bypass.t - bypass.width / 2), 0.045)
+  barrier(...via(edge, bypass.t + bypass.width / 2), ...via(edge, a.fin), 0.045)
+  for (const t of [a.inicio, a.fin])
+    barrier(...via(a.oeste, t), ...via(edge, t), 0.045)
+  // The ticket-office wings border the stair, leaving a clear lengthwise
+  // path to the boarding door on either side of the ticket readers.
+  for (const side of [-1, 1]) {
+    const t = a.entrada + side * 12.36
+    barrier(...via(-11.56,t-4.11),...via(-11.56,t+4.11),0.055)
+    for (const offset of [-4.11,4.11])
+      barrier(...via(-15,t+offset),...via(-11.56,t+offset),0.055)
   }
   for (const pass of cruces) crossing(pass, barrier)
 }
@@ -358,6 +377,7 @@ function terminal({ barrier, shade, tree, lamp }) {
 }
 function blocks({ map, barrier }) {
   const edges = new Map()
+  const lots = data.lots.flatMap(([p, h], i) => recortarComerciosLanus(p).map(part => [part, h, i]))
   const key = (a, b) => a[0] + ',' + a[1] + ';' + b[0] + ',' + b[1]
   const outline = (p, h, id) => {
     const points = p.map(([x, z]) => [x, z + B])
@@ -375,9 +395,9 @@ function blocks({ map, barrier }) {
       8,
       'local' + i,
     )
-  for (const [p, h] of data.lots)
+  for (const [p, h] of lots)
     for (let i = 0; i < p.length; i++) edges.set(key(p[i], p[(i + 1) % p.length]), h)
-  for (const [id, [p, h]] of data.lots.entries()) {
+  for (const [id, [p, h, original]] of lots.entries()) {
     outline(p, h, id)
     const [cx, cz] = p[0],
       flat = batch('solid', cx, B + cz)
@@ -432,7 +452,7 @@ function blocks({ map, barrier }) {
         )
       const n = Math.max(1, Math.round(w / 7.7)),
         near = Math.max(Math.abs(cx), Math.abs(cz)) < 235
-      if (id >= centralLotCount && (h <= 4.12 || (id + i) % 3 === 0)) {
+      if (original >= centralLotCount && (h <= 4.12 || (original + i) % 3 === 0)) {
         // Many blocks in Lanús Oeste are residential. Keep the concrete base
         // and modest openings instead of lining every wall with storefronts.
         const plaster = [0.84 * tone, 0.78 * tone, 0.73 * tone]
@@ -480,4 +500,5 @@ export function barrioLanus(ctx) {
   terminal(ctx)
   construirEstacion()
   construirLocales()
+  construirComerciosLanus(ctx)
 }

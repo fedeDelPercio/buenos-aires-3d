@@ -2,6 +2,7 @@ import { chromium } from 'playwright'
 import { host } from '../online/local.mjs'
 import assert from 'node:assert/strict'
 import { mkdir } from 'node:fs/promises'
+import { via, andenOeste } from '../src/lanusPlano.js'
 
 // Run only against the compiled game and relay on loopback.
 const site = host(5287)
@@ -67,6 +68,20 @@ try {
   await a.locator('#listaEquipo').getByText(/Porteño|Visitante/).first().waitFor()
   await a.screenshot({path:dir+'/lanus-equipo.jpg',quality:92})
   console.log('OK · tránsito sincronizado y presencia en Constitución y Lanús')
+  await a.keyboard.press('Escape')
+  for(const [i,page] of [a,b].entries()){
+    const [x,z]=via(-10.8,-9+i*0.46)
+    await page.evaluate(([x,z,y])=>demo.pose(x,y,z,x+5,y,z,16),[x,z,1.715+andenOeste.altura])
+    await page.waitForFunction(()=>demo.roca.prompt().includes('Constitución'),null,{timeout:9000})
+  }
+  await Promise.all([a,b].map(page=>page.keyboard.press('e')))
+  for(const page of [a,b]){
+    await page.waitForFunction(()=>demo.roca.status.phase==='llegada'&&demo.roca.status.station==='constitucion',null,{timeout:15000})
+    await page.waitForFunction(()=>demo.p.friends.some(q=>q.space==='roca-constitucion'&&q.z>2765),null,{timeout:10000})
+  }
+  await Promise.all([a,b].map(page=>page.keyboard.press('e')))
+  for(const page of [a,b]) await page.waitForFunction(()=>!demo.roca.inside&&demo.p.z>2765&&demo.p.z<2784)
+  console.log('OK · dos jugadores suben y bajan del Roca en la misma sala')
   assert.deepEqual(errors,[])
 } finally {
   if(errors.length) console.log(errors.slice(0,4))

@@ -44,7 +44,15 @@ const buses = [
   ['98', 0xe6b923, 0xfffacd, 'ONCE', 'QUILMES'],
   ['100', 0xcc1817, 0xfbf9f3, 'RETIRO', 'EST. LANÚS'],
   ['129', 0x018a54, 0xc5cecb, 'RETIRO', 'LA PLATA'],
+  ['33', 0x126347, 0xf2f0e5, 'RETIRO', 'EST. LANÚS', 'ALMIRANTE BROWN', 0xc53529],
+  ['37', 0x357e36, 0xf2f0e5, 'PLAZA ITALIA', 'EST. LANÚS', 'ALENCO', 0x245c36],
+  ['51', 0x164d94, 0xedf1f4, 'CONSTITUCIÓN', 'SAN VICENTE', 'SAN VICENTE', 0x2984ba],
+  ['79', 0x1d4f95, 0xf1f1ed, 'CONSTITUCIÓN', 'LONGCHAMPS', 'SAN VICENTE', 0x79bade],
 ]
+const routeRows = buses.length * 3
+const busModel = (i) => (i < 12 ? 15 + i : 18 + i)
+const busIndex = (id) => (id < 30 ? id - 15 : id - 18)
+const busLine = (id) => buses[busIndex(id)][0]
 const fleet = [],
   busFront = [],
   human = [],
@@ -53,7 +61,7 @@ const fleet = [],
   pools = [],
   farHuman = [],
   rig = new T.Object3D()
-let cabin, busGlass, obscured, blobs, rims, farRims, truckTyres
+let cabin, busGlass, obscured, blobs, rims, farRims, truckTyres, cleaningCloth
 function pool(g, key = 'mobile', n = 120, layer = 1) {
   let o = new T.InstancedMesh(g.geo(), material(key), n)
   o.frustumCulled = false
@@ -80,8 +88,8 @@ function emit(o, x, y, z, r, s = 1, sx = s, sz = s) {
 function bus(id) {
   const g = new Batch(),
     skin = new Batch()
-  const [line, base, trim] = buses[id]
-  const stripe = [
+  const [, base, trim, , , , livery] = buses[id]
+  const stripe = livery ?? [
     0xc32422,
     trim,
     0xc0c9b4,
@@ -147,6 +155,20 @@ function bus(id) {
     }
     if (id === 9 || id === 4 || id === 0)
       g.box(1.255 * s, 0.986, 0, 0.012, 0.104, 11.35, id === 9 ? 0x168442 : stripe)
+    if(livery) {
+      // The operator colours are repeated on the rocker and below the side glass.
+      // Split the driving side into sections to leave all real doors clear.
+      const sections=s>0?[[-5.69,5.37]]:[[-4.23,-1.47],[-0.031,4.14]]
+      for(const [first,last] of sections){
+        const x=1.259*s,length=last-first,z=(first+last)/2
+        g.box(x,0.96,z,0.018,0.084,length,stripe)
+        if(id>=14){
+          const ribbon=(y,Z)=>[x+s*0.002,y,first+Z*length]
+          g.face([ribbon(0.59,0.15),ribbon(0.62,0.67),ribbon(0.95,1),ribbon(0.86,0.56)],stripe)
+          g.face([ribbon(0.65,0.21),ribbon(0.69,0.68),ribbon(0.95,0.86),ribbon(0.89,0.48)],trim)
+        }
+      }
+    }
     for (let j = 0; j < 8; j++) {
       const z = -4.966 + 1.404 * j,
         door = s < 0 && (j === 7 || j === 3 || j === 0),
@@ -195,9 +217,9 @@ function bus(id) {
   g.box(0, 2.218, -5.759, 2.196, 1.182, 0.051, glass, 0, 3)
   for (let j = 0; j < 7; j++) g.box(0, 0.539 + j * 0.078, -5.788, 1.58, 0.035, 0.019, 0x212125)
   g.box(0, 0.344, -5.792, 0.429, 0.151, 0.021, 0x141418)
-  for (const row of [id, id + 12]) {
+  for (const row of [id, id + buses.length]) {
     const d = new Batch(),
-      uv = rect(0, 1 - (row + 1) / 36, 1, 1 / 36)
+      uv = rect(0, 1 - (row + 1) / routeRows, 1, 1 / routeRows)
     if (id !== 10)
       for (let j = 0; j < 20; j++) {
         const pt = (i, t) => {
@@ -209,7 +231,7 @@ function bus(id) {
           [pt(j, 0.775), pt(j + 1, 0.775), pt(j + 1, 0.95), pt(j, 0.95)],
           0xffffff,
           1,
-          rect(j / 20, 1 - (row + 0.975) / 36, 0.05, 0.95 / 36),
+          rect(j / 20, 1 - (row + 0.975) / routeRows, 0.05, 0.95 / routeRows),
         )
       }
     d.panel(0, 1.339, -5.797, 2.07, 0.402, PI, 0xffffff, 1, uv)
@@ -224,7 +246,7 @@ function bus(id) {
         (s * PI) / 2,
         0xffffff,
         0,
-        rect(0, 1 - (id + 25) / 36, 1, 1 / 36),
+        rect(0, 1 - (id + buses.length * 2 + 1) / routeRows, 1, 1 / routeRows),
       )
     }
     decal[row] = pool(d, 'route', 24)
@@ -233,7 +255,7 @@ function bus(id) {
 }
 // Preserve vehicle IDs in existing rooms when reducing the number of trips.
 let fleetSlot = 0
-function route(p, lane, n, east = false, bus = false, slots = n) {
+function route(p, lane, n, east = false, bus = false, slots = n, service = null) {
   const first = fleetSlot
   fleetSlot += slots
   const random = streetRandom(1936 + routes.length * 1009)
@@ -275,7 +297,7 @@ function route(p, lane, n, east = false, bus = false, slots = n) {
   let stops = []
   let cars = []
   for (let j = 0; j < n; j++) {
-    let id = bus ? 15 + ((j + (p[0][1] < 0 ? 6 : 0)) % 12) : Math.floor(random() * 15),
+    let id = bus ? (service ? service.ids[j % service.ids.length] : 15 + ((j + (p[0][1] < 0 ? 6 : 0)) % 12)) : Math.floor(random() * 15),
       t = ((j + random() * 0.47) * len) / n
     if (!bus && id < 12 && j % 3 === 1) id = 27 + ((id + j) % 3)
     const [x, z, a] = at(t)
@@ -289,7 +311,7 @@ function route(p, lane, n, east = false, bus = false, slots = n) {
       occupied: true,
       t,
       speed: 7,
-      south: p[0][1] < 0,
+      south: service ? !!service.south : p[0][1] < 0,
       bus,
       trafficDebt: 0,
       x,
@@ -387,28 +409,29 @@ export function traffic() {
       c.translate(0, 84)
     }
   })
-  textures.route = canvasTex(512, 3456, (c) => {
+  const band = 72
+  textures.route = canvasTex(512, band * routeRows, (c) => {
     c.fillStyle = '#101216'
-    c.fillRect(0, 0, 512, 3456)
+    c.fillRect(0, 0, 512, band * routeRows)
     ;[...buses, ...buses].forEach(([line, , , dest], i) => {
       c.fillStyle = '#ffbe3d'
-      c.font = '900 82px Arial'
-      c.fillText(line, 9, i * 96 + 78, 157)
-      c.font = 'bold 38px Arial'
-      c.fillText(i < 12 ? dest : buses[i - 12][4], 178, i * 96 + 62, 320)
+      c.font = '900 64px Arial'
+      c.fillText(line, 9, i * band + 58, 157)
+      c.font = 'bold 32px Arial'
+      c.fillText(i < buses.length ? dest : buses[i - buses.length][4], 178, i * band + 47, 320)
     })
-    buses.forEach(([num, base, t], i) => {
-      const y = (24 + i) * 96
+    buses.forEach(([num, base, t, , , operator], i) => {
+      const y = (2 * buses.length + i) * band
       c.fillStyle = '#' + t.toString(16).padStart(6, '0')
-      c.fillRect(0, y, 512, 96)
+      c.fillRect(0, y, 512, band)
       c.fillStyle = '#' + base.toString(16).padStart(6, '0')
-      c.font = '900 87px Arial'
-      c.fillText(num, 24, y + 79, 155)
-      c.font = 'italic 900 48px Arial'
+      c.font = '900 65px Arial'
+      c.fillText(num, 24, y + 58, 155)
+      c.font = 'italic 900 40px Arial'
       c.fillText(
         i === 10
           ? 'DOTA    4802'
-          : [
+          : operator || [
               'T. GUIDO',
               'LÍNEA 10',
               'LÍNEA 17',
@@ -423,7 +446,7 @@ export function traffic() {
               'M. BUENOS AIRES',
             ][i],
         220,
-        y + 67,
+        y + 50,
         267,
       )
     })
@@ -449,7 +472,7 @@ export function traffic() {
   rims = [0, 1, 2].map((i) => pool(rim(true, i), 'mobile', 512))
   farRims = pool(rim(false), 'mobile', 2048)
   truckTyres = pool(rim(true, 2), 'mobile', 112)
-  buses.forEach((_, i) => (fleet[15 + i] = pool(bus(i))))
+  buses.forEach((_, i) => (fleet[busModel(i)] = pool(bus(i))))
   const panes = new Batch(),
     dark = new Batch()
   for (let side of [-1, 1]) {
@@ -461,13 +484,22 @@ export function traffic() {
   busGlass = pool(panes, 'windows', 32)
   obscured = pool(dark, 'mobile', 32)
   cabin = interior(pool, emit)
-  for (let i = 0; i < 19; i++) {
+  for (let i = 0; i < 21; i++) {
     human.push(pool(humanModel(i), 'person', 120))
     farHuman.push(pool(humanModel(i, false), 'person', 120))
   }
   let b = new Batch()
   strip(b, -0.5, 0, 0.5, 0, 1, 0.022, 0xffffff)
   blobs = pool(b, 'shade', 750, 2)
+  const rag = new Batch()
+  const folds=[[-0.077,0.009,0.01],[-0.042,-0.01,0.03],[-0.005,0,0.002],[0.033,-0.013,0.031],[0.064,-0.008,0.009]]
+  for(let n=1;n<folds.length;n++){
+    const A=folds[n-1],B=folds[n], tail=([x,y,z])=>[x*1.22,y-0.19+Math.abs(x)*0.39,z+0.02]
+    const color=[0xe9b341,0xc88a2e,0xffcd59,0xb67525][n-1]
+    rag.face([A,B,tail(B),tail(A)],color)
+    rag.face([tail(A),tail(B),B,A],color)
+  }
+  cleaningCloth=pool(rag,'mobile',12)
   populateTraffic()
 }
 
@@ -625,6 +657,7 @@ export function populateTraffic() {
   const vecino = { id: 18, x: -5.5, z: -43, a: 2.09, scale: 1.005, phase: 0, voice: 'agua' }
   vecino.home = [vecino.x, vecino.z, vecino.a]
   walkers.push(vecino)
+  if(lanus)walkers.push(...lanus.trapitos)
   // Give the surveyed corridor its own sidewalk population. Keep it after
   // the existing special cast, so their identifiers are unchanged.
   const visited = new Set()
@@ -646,8 +679,11 @@ export function populateTraffic() {
     }
   }
   walkers.forEach((o, i) => {
-    // Street encounters own slots 500–549 in calle.js.
-    if (!o.chef) o.civilId = i < 499 ? i + 1 : i + 51
+    // Keep the two ranges used by authored street scenes out of pedestrian IDs.
+    if(!o.chef) {
+      const id=i<499?i+1:i+51
+      o.civilId=id<1500?id:id+128
+    }
   })
   for (const lane of outer.lanes) route(lane.points, -1.12, 6, lane.east)
   for(const [name,dir,count] of [['Lima',1,14],['Bernardo de Irigoyen',-1,16]]) {
@@ -669,7 +705,7 @@ export function populateTraffic() {
         loadPassengers(o, index++)
         Object.defineProperty(o, 'line', {
           get() {
-            return buses[this.id - 15][0]
+            return busLine(this.id)
           },
         })
       }
@@ -690,7 +726,7 @@ export function populateTraffic() {
     const o = emptyCar(x, z, angle, id, id % 5, fleetSlot++)
     o.curb = [x, z, angle]
     if (bus) {
-      Object.assign(o, { bus:true, occupied:true, line:buses[id - 15][0], south:false })
+      Object.assign(o, { bus:true, occupied:true, line:busLine(id), south:false })
       loadPassengers(o, index++)
     }
     vehicles.push(o)
@@ -700,6 +736,30 @@ export function populateTraffic() {
     const lane=routes.at(-1)
     lane.blocks=[]
     lane.max=9.8
+  }
+  for(const {name,points,count} of lanus.eastLanes) {
+    route(points,0,count,Math.abs(points[0][0]-points.at(-1)[0])>Math.abs(points[0][1]-points.at(-1)[1]))
+    const lane=routes.at(-1)
+    lane.name=name
+    lane.blocks=[]
+    lane.max=7.5
+  }
+  const service=lanus.service
+  if(service) {
+    route(service.points,0,service.ids.length,false,true,service.ids.length,service)
+    const lane=routes.at(-1)
+    lane.name='Dársenas de Lanús'
+    lane.blocks=[]
+    lane.max=4.6
+    configureService(lane,service.stops)
+    for(const [i,o] of lane.cars.entries()){
+      o.t=(lane.stations[0]+i*lane.len/lane.cars.length)%lane.len
+      ;[o.x,o.z,o.a]=lane.at(o.t)
+      if(i===0)Object.assign(o,{hold:7,open:1,speed:0,lastStop:lane.stations[0]})
+      Object.defineProperty(o,'line',{get(){return busLine(this.id)}})
+      loadPassengers(o,index++)
+    }
+    lane.cars.sort((a,b)=>a.t-b.t)
   }
 }
 
@@ -1198,6 +1258,16 @@ export function drawTraffic(player, first) {
     const dist = Math.sqrt(d2)
     const direct = throughWindshield(o, dist, o.seat ? 1.12 : 2)
     if (!direct && (o.inCabin || !inView(o,dist,2))) return
+    if(o.trapito&&o.fallTime==null&&!o.down&&!o.flee&&!o.alarmed){
+      const wave=Math.sin(u.time.value*5.9+o.phase)
+      const raise=clamp(Math.sin(u.time.value*0.9+o.phase)*3.6-1.25)
+      const right=o.right??=[0,0,0]
+      right[0]=-0.301-raise*(0.075+wave*0.044)
+      right[1]=0.995+0.432*raise
+      right[2]=0.143+raise*(0.158+wave*0.036)
+      const [x,z]=mount(o,right[0]-0.025,right[2]+0.022)
+      if(dist<32)emit(cleaningCloth,x,0.049+right[1],z,o.a+wave*raise*0.31)
+    }else if(o.trapito)o.right=null
     pose(o, (dist < 16 && direct ? human : farHuman)[o.id], dist)
   }
   const shared = player.shared?.car
@@ -1250,8 +1320,9 @@ export function drawTraffic(player, first) {
       if (dist < 40 && !mirrorOnly) cabin.draw(o, false, wreck ? noRider : person, dist, player)
       else draw(obscured)
       draw(busGlass)
-      draw(busFront[o.id - 15])
-      draw(decal[o.id - 15 + (o.south ? 12 : 0)])
+      const line=busIndex(o.id)
+      draw(busFront[line])
+      draw(decal[line + (o.south ? buses.length : 0)])
       for (let side of [-1, 1])
         for (let q of [-3.28, 3.243]) {
           const [x, z] = mount(o, 1.273 * side, q)
